@@ -26320,7 +26320,19 @@ window.lunaTtcMk = function(c, ic){
       var b1 = document.getElementById('lunaHrPdf'), b2 = document.getElementById('lunaHrDoc');
       Array.prototype.forEach.call(m.querySelectorAll('[data-hrsw]'), function(el){ el.onclick = function(){ try{ localStorage.setItem('luna_hr_pdf_style', el.getAttribute('data-hrsw')); }catch(e){} var row = el.parentNode, cur = hrPal(); Array.prototype.forEach.call(row.querySelectorAll('[data-hrsw]'), function(o){ var p = HR_PAL.filter(function(q){ return q.id === o.getAttribute('data-hrsw'); })[0]; o.style.boxShadow = '0 0 0 ' + (p.id === cur.id ? '2.5px ' + p.ac : '1px rgba(0,0,0,.12)'); }); }; });
       if(b1) b1.onclick = function(){ if(!pro()) return needPro('health_report_pdf'); saveHealthPdf(); };
-      if(b2) b2.onclick = function(){ if(!pro()) return needPro('doctor_report_pdf'); closeReport(); try{ DR().open(); }catch(e){} };
+      if(b2) b2.onclick = function(){
+        if(!pro()) return needPro('doctor_report_pdf');
+        /* 不关报告页，只先藏起来；医生报告那几层弹窗/预览都关掉后（含点「取消」）再显示回来，避免直接掉到统计页 */
+        var hm = document.getElementById('lunaHrModal'); if(hm) hm.style.display = 'none';
+        try{ DR().open(); }catch(e){}
+        var ids = ['lpgPregDocAsk', 'lpgPregDocModal', 'lpgDocModal', 'lpgDocAsk', 'vipPaywallModal'], seen = false, t0 = Date.now();
+        var iv = setInterval(function(){
+          var m2 = document.getElementById('lunaHrModal'); if(!m2){ clearInterval(iv); return; }
+          var any = ids.some(function(id){ return !!document.getElementById(id); });
+          if(any) seen = true;
+          if((seen && !any) || (!seen && Date.now() - t0 > 7000)){ clearInterval(iv); m2.style.display = 'flex'; }
+        }, 350);
+      };
       try{ if(typeof window.trackEvent === 'function') window.trackEvent('health_report_open'); }catch(e){}
     }
 
@@ -38596,7 +38608,7 @@ html body[class].theme-default #lpgRec1 button svg path,html body[class].theme-d
   function cardHtml(){
     var s=t();
     return '<div class="st-hd"><span class="st-ic">🧪</span><b>'+esc(s.h)+'</b></div><p class="st-p">'+esc(s.sub)+'</p>'
-      +'<div class="st-two"><button class="st-btn main" data-st="shoot">📷 '+esc(s.shoot)+'</button><button class="st-btn" data-st="pick">'+esc(s.pick)+'</button></div><button class="st-btn" data-st="manual">'+esc(s.manualBtn)+'</button><input type="file" id="lunaStFile" accept="image/*" capture="environment" hidden><input type="file" id="lunaStFileA" accept="image/*" hidden>'
+      +'<div class="st-two"><button class="st-btn" data-st="shoot">📷 '+esc(s.shoot)+'</button><button class="st-btn" data-st="pick">'+esc(s.pick)+'</button></div><button class="st-btn" data-st="manual">'+esc(s.manualBtn)+'</button><input type="file" id="lunaStFile" accept="image/*" capture="environment" hidden><input type="file" id="lunaStFileA" accept="image/*" hidden>'
       +'<div class="st-sep"></div><div class="st-h2">📈 '+esc(s.h14)+'</div><p class="st-p">'+esc(s.s14)+'</p><div id="lunaStBars"></div>'
       +'<div class="st-last" id="lunaStLast"></div><div class="st-lg">'+LV.map(function(k,i){ return '<span><s style="background:'+COL[i]+'"></s>'+esc(s.lv[i][0])+'</span>'; }).join('')+'</div>'
       +'<div class="st-sep"></div><div class="st-h2">🖼️ '+esc(s.alb)+'</div><p class="st-p" id="lunaStAlbS"></p><div id="lunaStAlb"></div>'
@@ -38973,7 +38985,7 @@ html body[class].theme-default #lpgRec1 button svg path,html body[class].theme-d
   function cardHtml(){
     var s=t();
     return '<div class="st-hd"><span class="st-ic">🤰</span><b>'+esc(s.h)+'</b></div><p class="st-p">'+esc(s.sub)+'</p>'
-      +'<div class="st-two"><button class="st-btn main" data-st="shoot">📷 '+esc(s.shoot)+'</button><button class="st-btn" data-st="pick">'+esc(s.pick)+'</button></div><button class="st-btn" data-st="manual">'+esc(s.manualBtn)+'</button><input type="file" id="lunaPsFile" accept="image/*" capture="environment" hidden><input type="file" id="lunaPsFileA" accept="image/*" hidden>'
+      +'<div class="st-two"><button class="st-btn" data-st="shoot">📷 '+esc(s.shoot)+'</button><button class="st-btn" data-st="pick">'+esc(s.pick)+'</button></div><button class="st-btn" data-st="manual">'+esc(s.manualBtn)+'</button><input type="file" id="lunaPsFile" accept="image/*" capture="environment" hidden><input type="file" id="lunaPsFileA" accept="image/*" hidden>'
       +'<div class="st-sep"></div><div class="st-h2">📈 '+esc(s.h14)+'</div><p class="st-p">'+esc(s.s14)+'</p><div id="lunaPsBars"></div>'
       +'<div class="st-last" id="lunaPsLast"></div><div class="st-lg">'+LV.map(function(k,i){ return '<span><s style="background:'+COL[i]+'"></s>'+esc(s.lv[i][0])+'</span>'; }).join('')+'</div>'
       +'<div class="st-sep"></div><div class="st-h2">🖼️ '+esc(s.alb)+'</div><p class="st-p" id="lunaPsAlbS"></p><div id="lunaPsAlb"></div>'
@@ -48995,6 +49007,40 @@ window.LunaQRsvg = function(text, px){ var m = window.LunaQR(text), n = m.length
 #lunaMedPanel .mLk button{border:0;background:transparent;font-family:inherit;font-size:12.5px;font-weight:700;color:var(--purple);cursor:pointer;padding:4px 6px}
 #lunaMedPanel .mLk button.r{color:#d2527a}
 #lunaMedPanel .mDisc{font-size:11px;color:var(--stat-fg-muted,var(--text-muted));text-align:center;line-height:1.6;margin:22px 8px 0}
+#lunaMedPanel .pBig{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:4px}
+#lunaMedPanel .pBig div{background:var(--stat-surface-bg,#fff);border-radius:16px;padding:12px 6px;text-align:center;box-shadow:var(--stat-surface-shadow,var(--shadow))}
+#lunaMedPanel .pBig i{display:flex;justify-content:center;color:var(--purple);margin-bottom:4px}
+#lunaMedPanel .pBig small{display:block;font-size:11px;color:var(--stat-fg-muted,var(--text-muted));margin:2px 0}
+#lunaMedPanel .pBig b{display:block;font-size:15px;line-height:1.3}
+#lunaMedPanel .pBig em{display:block;font-style:normal;font-size:11px;color:var(--purple);margin-top:2px;line-height:1.3}
+#lunaMedPanel .pSec,#lunaMedPanel .pQ{border-top:2px dashed rgba(var(--purple-rgb,124,92,191),.3);margin-top:18px;padding-top:16px}
+#lunaMedPanel h3.pH,#lunaMedPanel .pSec h3{display:flex;align-items:center;gap:8px;font-size:16px;margin:0 0 12px}
+#lunaMedPanel h3.pH,#lunaMedPanel .pSec h3{justify-content:flex-start}
+#lunaMedPanel h3.pH i,#lunaMedPanel .pSec h3 i{display:inline-flex;color:var(--purple)}
+#lunaMedPanel h3.pH s,#lunaMedPanel .pSec h3 s{text-decoration:none;font-size:11px;font-weight:600;color:var(--stat-fg-muted,var(--text-muted));margin-inline-start:auto}
+#lunaMedPanel .pKv{display:flex;gap:10px;padding:9px 0;border-bottom:1px dashed rgba(var(--purple-rgb,124,92,191),.2);align-items:flex-start}
+#lunaMedPanel .pKv:last-child{border:0}
+#lunaMedPanel .pKv>i{color:var(--purple);display:inline-flex;margin-top:2px}
+#lunaMedPanel .pKv div{flex:1;font-size:14px;line-height:1.5}
+#lunaMedPanel .pKv small{display:block;font-size:12px;color:var(--stat-fg-muted,var(--text-muted))}
+#lunaMedPanel .pKv b{font-size:15px}
+#lunaMedPanel .pTl{position:relative;padding-inline-start:20px}
+#lunaMedPanel .pTl:before{content:"";position:absolute;inset-inline-start:5px;top:6px;bottom:6px;border-inline-start:2px dashed rgba(var(--purple-rgb,124,92,191),.3)}
+#lunaMedPanel .pTl p{margin:0 0 12px;font-size:14px;line-height:1.5;position:relative}
+#lunaMedPanel .pTl p:before{content:"";position:absolute;inset-inline-start:-19px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--purple)}
+#lunaMedPanel .pTl p.nx:before{background:var(--stat-surface-bg,#fff);border:2px solid var(--purple);width:11px;height:11px;inset-inline-start:-20px;top:4px}
+#lunaMedPanel .pTl p.old b{font-weight:600}
+#lunaMedPanel .pTl small{display:block;font-size:12px;color:var(--stat-fg-muted,var(--text-muted))}
+#lunaMedPanel .pTl u{text-decoration:none;font-size:11px;border-radius:8px;padding:1px 7px;margin-inline-start:6px;background:rgba(var(--purple-rgb,124,92,191),.12);color:var(--purple)}
+#lunaMedPanel .pTl u.g{background:#e5f6ee;color:#2e9a6a}#lunaMedPanel .pTl u.o{background:#fdeedd;color:#d2692f}
+#lunaMedPanel .mTags em{font-style:normal;opacity:.7}
+#lunaMedPanel .mSp{display:block;margin:2px 0 8px}
+#lunaMedPanel .pTb div{display:flex;gap:10px;padding:6px 0;border-bottom:1px dashed rgba(var(--purple-rgb,124,92,191),.2);font-size:13px}
+#lunaMedPanel .pTb span{flex:0 0 38%;color:var(--stat-fg-muted,var(--text-muted))}
+#lunaMedPanel .mAddQ .mBtn{display:inline-flex;align-items:center;gap:6px;border-radius:14px;background:rgba(var(--purple-rgb,124,92,191),.14);color:var(--purple);padding:0 16px;box-shadow:none}
+#lunaMedPanel .mBtn.mGo{display:flex;width:100%;align-items:center;justify-content:space-between;border-radius:18px;background:rgba(var(--purple-rgb,124,92,191),.14);color:var(--purple);padding:16px 20px;box-shadow:none}
+#lunaMedPanel .mBtn.mGo .l{display:inline-flex;align-items:center;gap:10px}
+#lunaMedPanel .mBtn.mGo .ar{width:30px;height:30px;border-radius:50%;background:var(--purple);color:#fff;display:inline-flex;align-items:center;justify-content:center}
 </style>
 <script id="lunaMedJs">
 /* 🩺 就医助手：统计页里的一个入口（月经 / 备孕 / 怀孕 / 产后 都显示）。
@@ -49221,7 +49267,7 @@ window.LunaQRsvg = function(text, px){ var m = window.LunaQR(text), n = m.length
     p.innerHTML = '<div class="mTop"><button class="back-btn" type="button" onclick="LunaMed.back()">‹</button><b id="lunaMedTitle"></b></div><div class="mB" id="lunaMedBody"></div>';
     document.body.appendChild(p);
     p.addEventListener('click', onClick); p.addEventListener('change', onChange);
-    try{ if(typeof window.attachEdgeSwipeBack === 'function') window.attachEdgeSwipeBack('lunaMedPanel', function(){ p.style.visibility = 'hidden'; p.style.animation = 'none'; hide(); setTimeout(function(){ p.style.visibility = ''; p.style.animation = ''; }, 450); }); }catch(e){}
+    try{ if(typeof window.attachEdgeSwipeBack === 'function') window.attachEdgeSwipeBack('lunaMedPanel', function(){ if(pg !== 'hub' || last){ back(); p.style.visibility = ''; return; } p.style.visibility = 'hidden'; p.style.animation = 'none'; hide(); setTimeout(function(){ p.style.visibility = ''; p.style.animation = ''; }, 450); }); }catch(e){}
     return p;
   }
   function go(x){ pg = x; adding = false; render(); var p = $('lunaMedPanel'); if(p) p.scrollTop = 0; }
@@ -49239,20 +49285,47 @@ window.LunaQRsvg = function(text, px){ var m = window.LunaQR(text), n = m.length
       + row('shr', '🔗', '#e5f6ee', tx.shr, tx.shrS, pro() ? '' : '<span class="mTag g">' + esc(tx.free) + '</span>')
       + '<p class="mDisc">' + esc(tx.disc) + '</p>';
   }
+  /* ══ 就诊准备清单：情况摘要（图标 + 全日期 + 时间线，沿用「给医生看」的整理结果）══ */
+  var IC = { cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>', baby:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>', heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>', scale:'<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8 10a4 4 0 0 1 8 0M12 10l2-2"/>', steth:'<path d="M6 3v6a4 4 0 0 0 8 0V3M10 13v2a4 4 0 0 0 8 0"/><circle cx="18" cy="11" r="2"/>', drop:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>', chat:'<path d="M4 5h16v11H9l-5 4z"/>', q:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17v.1"/>', bag:'<rect x="4" y="8" width="16" height="13" rx="3"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>', list:'<rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 9h6M9 13h6M9 17h3"/>', egg:'<ellipse cx="12" cy="13.5" rx="6" ry="7.5"/>', sprout:'<path d="M12 21v-8M12 13c0-4-3-6-7-6 0 4 3 6 7 6zM12 15c0-3 2-5 6-5 0 3-2 5-6 5z"/>', loop:'<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/>', clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', pill:'<rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M9.5 9.5l5 5"/>', flask:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/>', note:'<rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 9h6M9 13h6M9 17h3"/>', lock:'<rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>' };
+  function ico(k, sz){ return '<svg viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + (IC[k] || IC.note) + '</svg>'; }
+  function wtSpark(a){
+    if(!a || a.length < 2) return ''; var W = 360, H = 56, mn = Math.min.apply(null, a) - .5, mx = Math.max.apply(null, a) + .5, pts = a.map(function(v, i){ return [10 + i * (W - 20) / (a.length - 1), H - 6 - (v - mn) / (mx - mn) * (H - 14)]; });
+    return '<svg class="mSp" viewBox="0 0 ' + W + ' ' + H + '" width="100%" preserveAspectRatio="none"><polyline fill="none" stroke="#7c5cc4" stroke-width="2.5" vector-effect="non-scaling-stroke" points="' + pts.map(function(p){ return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '"/>' + pts.map(function(p, i){ return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (i === pts.length - 1 ? 5 : 3) + '" fill="#7c5cc4"/>'; }).join('') + '</svg>';
+  }
+  function blockPrep(b){
+    var h = '';
+    if(b.k === 'kv') return '<div class="pKv"><i>' + ico(b.i, 20) + '</i><div><small>' + esc(b.l) + '</small><b>' + esc(b.v) + '</b>' + (b.e ? '<small>' + esc(b.e) + '</small>' : '') + '</div></div>';
+    if(b.k === 'tl'){ h = '<div class="pTl">'; b.r.forEach(function(r){ h += '<p class="' + (r.n ? 'nx' : '') + (r.o ? ' old' : '') + '"><b>' + esc(r.d) + '</b>' + (r.g ? '<u class="' + (r.c || '') + '">' + esc(r.g) + '</u>' : '') + (r.x ? '<small>' + esc(r.x) + '</small>' : '') + '</p>'; }); return h + '</div>'; }
+    if(b.k === 'chips') return '<div class="mTags">' + b.r.map(function(x){ return '<span>' + esc(x.n) + ' <em>' + esc(x.c) + '</em></span>'; }).join('') + '</div>';
+    if(b.k === 'wt') return wtSpark(b.a);
+    if(b.k === 'tbl') return '<div class="pTb">' + b.r.slice(0, 10).map(function(r){ return '<div><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('') + '</div>';
+    return '';
+  }
+  function prepSummaryHtml(){
+    var keep = { sum: inc.sum, cyc: inc.cyc, sym: inc.sym, res: inc.res, qs: inc.qs }, sn = null, h = '';
+    inc.sum = inc.cyc = inc.sym = 1; inc.res = inc.qs = 0;
+    try{ sn = snapshot(); }catch(e){ sn = null; }
+    inc.sum = keep.sum; inc.cyc = keep.cyc; inc.sym = keep.sym; inc.res = keep.res; inc.qs = keep.qs;
+    if(!sn) return '';
+    if(sn.big && sn.big.length) h += '<div class="pBig">' + sn.big.map(function(b){ var v = String(b.v), sb = b.s, ym = v.match(/^(\d{4})年(.+)$/); if(ym){ v = ym[2]; sb = ym[1] + ' · ' + sb; } return '<div><i>' + ico(b.i, 26) + '</i><small>' + esc(b.l) + '</small><b>' + esc(v) + '</b><em>' + esc(sb) + '</em></div>'; }).join('') + '</div>';
+    var bl = {}; (sn.big || []).forEach(function(b){ bl[b.l] = 1; });
+    sn.sections.forEach(function(sc){ sc.b = sc.b.filter(function(b){ return !(b.k === 'kv' && bl[b.l]); }); if(!sc.b.length) return; h += '<div class="pSec"><h3><i>' + ico(sc.i, 20) + '</i>' + esc(sc.t) + (sc.s ? '<s>' + esc(sc.s) + '</s>' : '') + '</h3>' + sc.b.map(blockPrep).join('') + '</div>'; });
+    return h;
+  }
+  function pH(k, tt, sub){ return '<h3 class="pH"><i>' + ico(k, 20) + '</i>' + esc(tt) + (sub ? '<s>' + esc(sub) + '</s>' : '') + '</h3>'; }
   function prepHtml(tx, m){
     if(!dept) dept = M_DEPT[m];
     var h = '<div class="mChips">', k;
     for(k in DEPT_M){ var lk = DEPT_M[k] !== m; h += '<button type="button" data-a="dept" data-d="' + k + '" class="' + (k === dept ? 'on ' : '') + (lk ? 'lk' : '') + '">' + (lk ? '🔒 ' : '') + esc(tx.dept[k]) + '</button>'; }
     h += '</div>';
     if(DEPT_M[dept] !== m){ var mm = tx.mode[DEPT_M[dept]]; return h + '<div class="mLock"><div>🔒</div><b>' + esc(f(tx.lock, { m: mm })) + '</b><p>' + esc(f(tx.lockS, { m: mm })) + '</p></div>'; }
-    h += '<h3>📊 ' + esc(tx.sum) + '</h3><div class="mKv">' + summary(m).map(function(r){ return '<div><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b><em>' + esc(r[2]) + '</em></div>'; }).join('') + '</div>';
-    var ts = topSym(90, 4); if(ts.length) h += '<div class="mTags">' + ts.map(function(x){ return '<span>' + esc(x.s) + ' ×' + x.n + '</span>'; }).join('') + '</div>';
-    h += '<div class="mDv"></div><h3>❓ ' + esc(tx.qs) + '</h3>';
+    h += prepSummaryHtml();
+    h += '<div class="pQ">' + pH('q', tx.qs, '') ;
     qList(dept).forEach(function(q){ h += '<label class="mCk' + (q.ok ? ' ok' : '') + '"><input type="checkbox" data-q="' + q.id + '"' + (q.ok ? ' checked' : '') + '><span>' + esc(q.q) + '</span><i data-a="qx" data-q="' + q.id + '">✕</i></label>'; });
-    h += '<div class="mAddQ"><input id="lunaMedQ" maxlength="120" placeholder="' + esc(tx.qPh) + '"><button type="button" class="mBtn" data-a="qadd">' + esc(tx.addQ) + '</button></div>';
+    h += '<div class="mAddQ"><input id="lunaMedQ" maxlength="120" placeholder="' + esc(tx.qPh) + '"><button type="button" class="mBtn" data-a="qadd"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>' + esc(tx.addQ) + '</button></div></div>';
     var st = qState()[dept] || {}, bd = st.b || {};
-    h += '<div class="mDv"></div><h3>🎒 ' + esc(tx.bring) + '</h3>' + tx.B[dept].map(function(b, i){ var ok = !!bd[i]; return '<label class="mCk' + (ok ? ' ok' : '') + '"><input type="checkbox" data-b="' + i + '"' + (ok ? ' checked' : '') + '><span>' + esc(b) + '</span></label>'; }).join('');
-    h += '<div class="mDv"></div><button type="button" class="mBtn big" data-a="go" data-p="shr">🖼 ' + esc(tx.showDr) + '</button><p class="mNote">' + esc(tx.prepN) + '</p>';
+    h += '<div class="pQ">' + pH('bag', tx.bring, '') + tx.B[dept].map(function(b, i){ var ok = !!bd[i]; return '<label class="mCk' + (ok ? ' ok' : '') + '"><input type="checkbox" data-b="' + i + '"' + (ok ? ' checked' : '') + '><span>' + esc(b) + '</span></label>'; }).join('') + '</div>';
+    h += '<button type="button" class="mBtn mGo" style="margin-top:22px" data-a="go" data-p="shr"><span class="l">' + ico('steth', 22) + esc(String(tx.showDr).replace(/\s*[›>]\s*$/, '')) + '</span><span class="ar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></button><p class="mNote">' + esc(tx.prepN) + '</p>';
     return h;
   }
   function resHtml(tx, m){
@@ -49299,35 +49372,144 @@ window.LunaQRsvg = function(text, px){ var m = window.LunaQR(text), n = m.length
     return h;
   }
 
-  /* ══ 给医生看：打包内容 ══ */
+  /* ══ 给医生看：打包内容（v2：带图标分块、日期写全、检查结果带上一次对比）══ */
+  var S2 = {
+    zh:{ wd:['周日','周一','周二','周三','周四','周五','周六'], mon:null, fmt:function(d, w){ return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日' + (w ? '（' + this.wd[d.getDay()] + '）' : ''); }, sh:function(d){ return (d.getMonth() + 1) + '月' + d.getDate() + '日'; },
+      ago:function(n){ return n === 0 ? '今天' : (n > 0 ? n + ' 天前' : (-n) + ' 天后'); }, inD:function(n){ return n + ' 天后'; },
+      sum:'情况摘要', sumS:'患者自己记录', wt:'体重变化', wtS:'{n} 次记录', vis:'产检记录', visS:'下一次在最上面', cyc:'月经周期', cycS:'最近的在前', ttcL:'备孕记录', ttcLS:'近 3 个月', sym:'常记症状', symS:'近 90 天', res:'检查结果', resS:'患者自己录入的数值', qs:'患者想问医生的问题', pp:'产后情况',
+      lastW:'最近 ', next:'下一次 · {d}', done:'已完成', cur:'本周期 · 第 {n} 天', latest:'最近一次', long:'偏长', short:'偏短', per:'经期 {n} 天', cy:'周期 {n} 天',
+      wk:'孕周', trim:['第 1 孕期', '第 2 孕期', '第 3 孕期'], due:'预产期', lmp:'末次月经', ga:'{w} 周 {d} 天', left:'还有 {n} 天', today:'今天', kick:'今日胎动', times:'{n} 次', prev:'上一次 {v}（{d}）', tr:{ up:'↑ 升高 {x}', dn:'↓ 降低 {x}', eq:'→ 持平' }, ratio:function(r){ return r >= 2 ? r.toFixed(1) + ' 倍' : Math.round((r - 1) * 100) + '%'; }, ratioD:function(r){ return Math.round((1 - r) * 100) + '%'; },
+      avgC:'平均周期', avgP:'平均经期', lastP:'上次月经', rng:'最短 {a}、最长 {b}', vari:'周期波动', ttcM:'备孕时长', mo:'{n} 个月', dd:'{n} 天', lh:'排卵试纸（近 3 个月）', sex:'本周期同房', since:'较第一次记录', dl:'较上次', kg:'kg', ppD:'产后第 {n} 天', ppW:'产后', birth:'分娩日期', h:['日期', '内容'], first:'第一次' },
+    en:{ wd:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], mon:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], fmt:function(d, w){ return (w ? this.wd[d.getDay()] + ', ' : '') + d.getDate() + ' ' + this.mon[d.getMonth()] + ' ' + d.getFullYear(); }, sh:function(d){ return d.getDate() + ' ' + this.mon[d.getMonth()]; },
+      ago:function(n){ return n === 0 ? 'today' : (n > 0 ? n + (n === 1 ? ' day ago' : ' days ago') : 'in ' + (-n) + (n === -1 ? ' day' : ' days')); }, inD:function(n){ return 'in ' + n + (n === 1 ? ' day' : ' days'); },
+      sum:'Summary', sumS:'Logged by the patient', wt:'Weight', wtS:'{n} entries', vis:'Antenatal visits', visS:'Next visit first', cyc:'Menstrual cycles', cycS:'Most recent first', ttcL:'TTC log', ttcLS:'Last 3 months', sym:'Common symptoms', symS:'Last 90 days', res:'Test results', resS:'Values entered by the patient', qs:'Questions for the doctor', pp:'Postpartum',
+      lastW:'last ', next:'Next · {d}', done:'Done', cur:'This cycle · day {n}', latest:'Latest', long:'Long', short:'Short', per:'Period {n} d', cy:'Cycle {n} d',
+      wk:'Gestation', trim:['1st trimester', '2nd trimester', '3rd trimester'], due:'Due date', lmp:'Last period', ga:'{w}w {d}d', left:'{n} days to go', today:'Today', kick:'Kicks today', times:'{n}×', prev:'Previous {v} ({d})', tr:{ up:'↑ up {x}', dn:'↓ down {x}', eq:'→ same' }, ratio:function(r){ return r >= 2 ? r.toFixed(1) + '×' : Math.round((r - 1) * 100) + '%'; }, ratioD:function(r){ return Math.round((1 - r) * 100) + '%'; },
+      avgC:'Avg cycle', avgP:'Avg period', lastP:'Last period', rng:'shortest {a}, longest {b}', vari:'Cycle variation', ttcM:'Trying for', mo:'{n} mo', dd:'{n} d', lh:'LH tests (3 mo)', sex:'Intercourse this cycle', since:'Since first entry', dl:'vs previous', kg:'kg', ppD:'Postpartum day {n}', ppW:'Postpartum', birth:'Delivery date', h:['Date', 'Details'], first:'First' },
+    th:{ wd:['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'], mon:['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'], fmt:function(d, w){ return (w ? this.wd[d.getDay()] + ' ' : '') + d.getDate() + ' ' + this.mon[d.getMonth()] + ' ' + d.getFullYear(); }, sh:function(d){ return d.getDate() + ' ' + this.mon[d.getMonth()]; },
+      ago:function(n){ return n === 0 ? 'วันนี้' : (n > 0 ? n + ' วันที่แล้ว' : 'อีก ' + (-n) + ' วัน'); }, inD:function(n){ return 'อีก ' + n + ' วัน'; },
+      sum:'สรุปข้อมูล', sumS:'ผู้ป่วยบันทึกเอง', wt:'น้ำหนัก', wtS:'{n} ครั้ง', vis:'นัดฝากครรภ์', visS:'นัดครั้งถัดไปอยู่บนสุด', cyc:'รอบเดือน', cycS:'ล่าสุดอยู่บนสุด', ttcL:'บันทึกการวางแผน', ttcLS:'3 เดือนล่าสุด', sym:'อาการที่พบบ่อย', symS:'90 วันล่าสุด', res:'ผลตรวจ', resS:'ค่าที่ผู้ป่วยกรอกเอง', qs:'คำถามที่อยากถามแพทย์', pp:'หลังคลอด',
+      lastW:'ล่าสุด ', next:'ครั้งถัดไป · {d}', done:'เสร็จแล้ว', cur:'รอบนี้ · วันที่ {n}', latest:'ล่าสุด', long:'ยาว', short:'สั้น', per:'มีประจำเดือน {n} วัน', cy:'รอบ {n} วัน',
+      wk:'อายุครรภ์', trim:['ไตรมาสที่ 1', 'ไตรมาสที่ 2', 'ไตรมาสที่ 3'], due:'วันกำหนดคลอด', lmp:'ประจำเดือนครั้งสุดท้าย', ga:'{w} สัปดาห์ {d} วัน', left:'อีก {n} วัน', today:'วันนี้', kick:'ลูกดิ้นวันนี้', times:'{n} ครั้ง', prev:'ครั้งก่อน {v} ({d})', tr:{ up:'↑ เพิ่มขึ้น {x}', dn:'↓ ลดลง {x}', eq:'→ เท่าเดิม' }, ratio:function(r){ return r >= 2 ? r.toFixed(1) + ' เท่า' : Math.round((r - 1) * 100) + '%'; }, ratioD:function(r){ return Math.round((1 - r) * 100) + '%'; },
+      avgC:'รอบเฉลี่ย', avgP:'ระยะมีประจำเดือนเฉลี่ย', lastP:'ประจำเดือนครั้งล่าสุด', rng:'สั้นสุด {a} ยาวสุด {b}', vari:'ความแปรปรวนของรอบ', ttcM:'วางแผนมาแล้ว', mo:'{n} เดือน', dd:'{n} วัน', lh:'ที่ตรวจ LH (3 เดือน)', sex:'มีเพศสัมพันธ์รอบนี้', since:'เทียบครั้งแรก', dl:'เทียบครั้งก่อน', kg:'กก.', ppD:'หลังคลอดวันที่ {n}', ppW:'หลังคลอด', birth:'วันคลอด', h:['วันที่', 'รายละเอียด'], first:'ครั้งแรก' },
+    vi:{ wd:['CN','T2','T3','T4','T5','T6','T7'], mon:null, fmt:function(d, w){ return (w ? this.wd[d.getDay()] + ', ' : '') + d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear(); }, sh:function(d){ return d.getDate() + '/' + (d.getMonth() + 1); },
+      ago:function(n){ return n === 0 ? 'hôm nay' : (n > 0 ? n + ' ngày trước' : (-n) + ' ngày nữa'); }, inD:function(n){ return n + ' ngày nữa'; },
+      sum:'Tóm tắt', sumS:'Bệnh nhân tự ghi', wt:'Cân nặng', wtS:'{n} lần ghi', vis:'Lịch khám thai', visS:'Lần tới ở trên cùng', cyc:'Chu kỳ kinh', cycS:'Gần nhất ở trên', ttcL:'Nhật ký chuẩn bị', ttcLS:'3 tháng gần đây', sym:'Triệu chứng thường gặp', symS:'90 ngày gần đây', res:'Kết quả xét nghiệm', resS:'Số liệu bệnh nhân tự nhập', qs:'Câu hỏi cho bác sĩ', pp:'Sau sinh',
+      lastW:'gần nhất ', next:'Lần tới · {d}', done:'Đã xong', cur:'Chu kỳ này · ngày {n}', latest:'Gần nhất', long:'Dài', short:'Ngắn', per:'Hành kinh {n} ngày', cy:'Chu kỳ {n} ngày',
+      wk:'Tuổi thai', trim:['Quý 1', 'Quý 2', 'Quý 3'], due:'Ngày dự sinh', lmp:'Kỳ kinh cuối', ga:'{w} tuần {d} ngày', left:'còn {n} ngày', today:'Hôm nay', kick:'Thai máy hôm nay', times:'{n} lần', prev:'Lần trước {v} ({d})', tr:{ up:'↑ tăng {x}', dn:'↓ giảm {x}', eq:'→ không đổi' }, ratio:function(r){ return r >= 2 ? r.toFixed(1) + ' lần' : Math.round((r - 1) * 100) + '%'; }, ratioD:function(r){ return Math.round((1 - r) * 100) + '%'; },
+      avgC:'Chu kỳ TB', avgP:'Số ngày kinh TB', lastP:'Kỳ kinh gần nhất', rng:'ngắn nhất {a}, dài nhất {b}', vari:'Dao động chu kỳ', ttcM:'Đang chuẩn bị', mo:'{n} tháng', dd:'{n} ngày', lh:'Que thử LH (3 tháng)', sex:'Quan hệ chu kỳ này', since:'So với lần đầu', dl:'So với lần trước', kg:'kg', ppD:'Sau sinh ngày {n}', ppW:'Sau sinh', birth:'Ngày sinh', h:['Ngày', 'Chi tiết'], first:'Lần đầu' }
+  };
   function snapshot(){
-    var tx = t(), m = mode(), secs = [];
-    var sub = tx.mode[m];
-    if(inc.sum){ var kv = summary(m).filter(function(r){ return r[1] !== tx.none; }).map(function(r){ return [r[0], String(r[1]) + (r[2] ? ' ' + r[2] : '')]; }); if(kv.length) secs.push({ t: tx.inc.sum[0], kv: kv }); }
-    if(inc.cyc){
-      if(m === 'preg'){
-        var i = null; try{ i = P.info(); }catch(e){}
-        var w = []; try{ w = P.track.weights() || []; }catch(e){}
-        if(i) secs.push({ t: tx.inc.cyc[0], kv: [[tx.lmp, md(i.lmpKey)], [tx.s.due, md(i.dueKey)], [tx.s.wk, i.weeks + '+' + i.days]], table: w.length ? { h: tx.wtH, r: w.slice(-12).reverse().map(function(x){ return [md(x.date), String(x.kg)]; }) } : undefined });
+    var tx = t(), m = mode(), lg = L(), Z = S2[lg] || S2.en, secs = [], big = [];
+    var td = U.todayDate();
+    function ff(a, o){ return String(a).replace(/\{(\w+)\}/g, function(_, k){ return o && o[k] !== undefined ? o[k] : ''; }); }
+    function dk(k){ return U.parseKey(k); }
+    function fd(k, w){ var d = dk(k); return d ? Z.fmt(d, w !== false) : ''; }
+    function fy(k){ var d = dk(k); return d ? Z.fmt(d, false) : ''; }
+    function fw(k){ var d = dk(k); return d ? Z.sh(d) + (Z.wd ? ' ' + (lg === 'zh' ? '（' + Z.wd[d.getDay()] + '）' : Z.wd[d.getDay()]) : '') : ''; }
+    function wdOf(k){ var d = dk(k); return d ? Z.wd[d.getDay()] : ''; }
+    function agoK(k){ var d = dk(k); return d ? Z.ago(U.diffDays(d, td)) : ''; }
+    function gaOf(lmpKey, k){ var n = U.diffDays(dk(lmpKey), dk(k)); if(n < 0) return ''; return ff(Z.ga, { w: Math.floor(n / 7), d: n % 7 }); }
+    function kv(i, l, v, e){ return { k: 'kv', i: i, l: l, v: String(v), e: e || '' }; }
+    var info = null, c = null;
+    if(m === 'preg'){ try{ info = P.info(); }catch(e){} }
+    if(m === 'period' || m === 'ttc') c = cycStats();
+    var gaps = [], lens = [];
+    if(c){ c.runs.forEach(function(r, i){ lens.push(U.diffDays(dk(r[0]), dk(r[r.length - 1])) + 1); if(i){ var gp = U.diffDays(dk(c.runs[i - 1][0]), dk(r[0])); if(gp >= 15 && gp <= 60) gaps.push(gp); } }); gaps = gaps.slice(-6); lens = lens.slice(-6); }
+    var gMin = gaps.length ? Math.min.apply(null, gaps) : null, gMax = gaps.length ? Math.max.apply(null, gaps) : null;
+
+    /* 摘要：顶部三个大卡片 + 情况列表 */
+    if(inc.sum){
+      var rows = [];
+      if(m === 'preg' && info){
+        var tri = info.weeks < 14 ? 0 : (info.weeks < 28 ? 1 : 2), dl = U.diffDays(td, dk(info.dueKey));
+        big.push({ i: 'baby', l: Z.wk, v: ff(Z.ga, { w: info.weeks, d: info.days }), s: Z.trim[tri] }, { i: 'cal', l: Z.due, v: fy(info.dueKey), s: wdOf(info.dueKey) + (dl >= 0 ? ' · ' + ff(Z.left, { n: dl }) : '') }, { i: 'clock', l: Z.lmp, v: fy(info.lmpKey), s: wdOf(info.lmpKey) });
+        rows.push(kv('cal', Z.lmp, fd(info.lmpKey), ''), kv('cal', Z.due, fd(info.dueKey), dl >= 0 ? ff(Z.left, { n: dl }) : ''), kv('baby', Z.wk, ff(Z.ga, { w: info.weeks, d: info.days }), Z.today + ' ' + fd(U.fmtKey(td))));
+        try{ var kl = window.LunaKick ? window.LunaKick.list() : [], tk = U.fmtKey(td); kl.forEach(function(e){ if(e.date === tk) rows.push(kv('heart', Z.kick, ff(Z.times, { n: e.n }), '')); }); }catch(e){}
       } else if(m === 'pp'){
         var pi = null; try{ pi = P.post.info(); }catch(e){}
-        if(pi) secs.push({ t: tx.inc.cyc[0], kv: [[tx.birth, md(pi.eventDate)], [tx.s.ppD, pi.dayN + ' ' + tx.u.d]] });
+        if(pi){ big.push({ i: 'baby', l: Z.ppW, v: ff(Z.ppD, { n: pi.dayN }), s: '' }, { i: 'clock', l: Z.ppW, v: ff(Z.ga, { w: pi.weeks, d: pi.days }), s: '' }, { i: 'cal', l: Z.birth, v: fy(pi.eventDate), s: wdOf(pi.eventDate) }); rows.push(kv('cal', Z.birth, fd(pi.eventDate), agoK(pi.eventDate)), kv('baby', Z.ppW, ff(Z.ppD, { n: pi.dayN }), '')); }
+      } else if(m === 'ttc'){
+        var ti = null; try{ ti = X.info(); }catch(e){}
+        var lgm = {}; try{ lgm = X.logs.map() || {}; }catch(e){}
+        var f3 = U.fmtKey(U.addDays(td, -90)), nLh = 0, nSex = 0, k;
+        for(k in lgm){ if(k >= f3 && lgm[k] && lgm[k].lh) nLh++; if(c.last && k >= c.last && lgm[k] && lgm[k].sex === 'yes') nSex++; }
+        var tm = ti ? (ti.months >= 1 ? ff(Z.mo, { n: ti.months }) : ff(Z.dd, { n: ti.days })) : '—';
+        var curDay = c.last ? U.diffDays(dk(c.last), td) + 1 : null;
+        big.push({ i: 'clock', l: Z.ttcM, v: tm, s: '' }, { i: 'cal', l: Z.avgC, v: c.avgC ? ff(Z.dd, { n: c.avgC }) : '—', s: gMin !== null ? ff(Z.rng, { a: gMin, b: gMax }) : '' }, { i: 'egg', l: Z.cur.split('·')[0].trim(), v: curDay ? ff(Z.dd, { n: curDay }) : '—', s: '' });
+        rows.push(kv('clock', Z.ttcM, tm, ''), kv('cal', Z.avgC, c.avgC ? ff(Z.dd, { n: c.avgC }) : '—', gMin !== null ? ff(Z.rng, { a: gMin, b: gMax }) : ''), kv('egg', Z.lh, ff(Z.times, { n: nLh }), ''), kv('heart', Z.sex, ff(Z.times, { n: nSex }), ''));
       } else {
-        var r = cycStats().runs, from = U.fmtKey(U.addDays(U.todayDate(), -186)), rows = [], j;
-        for(j = r.length - 1; j >= 0; j--){ if(r[j][0] < from) break; var nx = r[j + 1]; rows.push([md(r[j][0]), (U.diffDays(U.parseKey(r[j][0]), U.parseKey(r[j][r[j].length - 1])) + 1) + ' ' + tx.u.d, nx ? U.diffDays(U.parseKey(r[j][0]), U.parseKey(nx[0])) + ' ' + tx.u.d : '—']); }
-        if(rows.length) secs.push({ t: tx.inc.cyc[0], table: { h: tx.cycH, r: rows } });
+        big.push({ i: 'cal', l: Z.avgC, v: c.avgC ? ff(Z.dd, { n: c.avgC }) : '—', s: gMin !== null ? ff(Z.rng, { a: gMin, b: gMax }) : '' }, { i: 'drop', l: Z.avgP, v: c.avgP ? ff(Z.dd, { n: c.avgP }) : '—', s: '' }, { i: 'clock', l: Z.lastP, v: c.last ? fy(c.last) : '—', s: c.last ? wdOf(c.last) + ' · ' + agoK(c.last) : '' });
+        rows.push(kv('cal', Z.avgC, c.avgC ? ff(Z.dd, { n: c.avgC }) : '—', gMin !== null ? ff(Z.rng, { a: gMin, b: gMax }) : ''), kv('drop', Z.avgP, c.avgP ? ff(Z.dd, { n: c.avgP }) : '—', ''), kv('clock', Z.lastP, c.last ? fd(c.last) : '—', c.last ? agoK(c.last) : ''));
+        if(c.vari !== null) rows.push(kv('cal', Z.vari, '±' + Math.ceil(c.vari / 2) + ' ' + ff(Z.dd, { n: '' }).trim(), ''));
+      }
+      if(rows.length) secs.push({ i: 'heart', t: Z.sum, s: Z.sumS, b: rows });
+    }
+
+    /* 周期 / 孕期记录 */
+    if(inc.cyc){
+      if(m === 'preg' && info){
+        var w = []; try{ w = P.track.weights() || []; }catch(e){}
+        if(w.length){
+          var wb = [{ k: 'wt', a: w.slice(-8).map(function(x){ return x.kg; }) }], rr = w.slice(-4).reverse();
+          rr.forEach(function(x, i){ var pv = w[w.length - 1 - i - 1], dlt = pv ? Math.round((x.kg - pv.kg) * 10) / 10 : null; wb.push(kv('scale', fd(x.date), x.kg + ' ' + Z.kg, dlt === null ? '' : Z.dl + ' ' + (dlt > 0 ? '↑ +' : dlt < 0 ? '↓ ' : '→ ') + dlt + ' ' + Z.kg)); });
+          if(w.length >= 2){ var tot = Math.round((w[w.length - 1].kg - w[0].kg) * 10) / 10; wb.push(kv('scale', Z.since, (tot > 0 ? '+' : '') + tot + ' ' + Z.kg, '')); }
+          secs.push({ i: 'scale', t: Z.wt, s: ff(Z.wtS, { n: w.length }), b: wb });
+        }
+        var vs = []; try{ vs = P.track.visits() || []; }catch(e){}
+        if(vs.length){
+          var tk2 = U.fmtKey(td), up = vs.filter(function(v){ return v.date >= tk2; }).sort(function(a, b){ return a.date < b.date ? -1 : 1; }), pa = vs.filter(function(v){ return v.date < tk2; }).sort(function(a, b){ return a.date < b.date ? 1 : -1; }).slice(0, 6), tl = [];
+          up.slice(0, 6).forEach(function(v, i){ tl.push({ d: fd(v.date) + (v.time ? ' ' + v.time : ''), g: i === 0 ? ff(Z.next, { d: (function(){ var n = U.diffDays(td, dk(v.date)); return n <= 0 ? Z.today : Z.inD(n); })() }) : '', c: 'p', n: i === 0 ? 1 : 0, x: [gaOf(info.lmpKey, v.date), v.note || ''].filter(Boolean).join(' · ') }); });
+          pa.forEach(function(v){ tl.push({ d: fd(v.date) + (v.time ? ' ' + v.time : ''), g: Z.done, c: 'g', o: 1, x: [gaOf(info.lmpKey, v.date), v.note || ''].filter(Boolean).join(' · ') }); });
+          secs.push({ i: 'steth', t: Z.vis, s: Z.visS, b: [{ k: 'tl', r: tl }] });
+        }
+      } else if(m === 'period' || m === 'ttc'){
+        var r = c.runs, from = U.fmtKey(U.addDays(td, -186)), tl2 = [], j;
+        for(j = r.length - 1; j >= 0 && tl2.length < 7; j--){
+          if(r[j][0] < from) break;
+          var nx = r[j + 1], pl = U.diffDays(dk(r[j][0]), dk(r[j][r[j].length - 1])) + 1, cl = nx ? U.diffDays(dk(r[j][0]), dk(nx[0])) : null, latest = (j === r.length - 1), flag = '', fc = '';
+          if(cl !== null && cl > 35){ flag = Z.long; fc = 'o'; } else if(cl !== null && cl < 21){ flag = Z.short; fc = 'o'; }
+          var curN = latest ? U.diffDays(dk(r[j][0]), td) + 1 : 0;
+          tl2.push({ d: fd(r[j][0]), g: latest ? (m === 'ttc' && curN > 0 && curN < 60 ? ff(Z.cur, { n: curN }) : Z.latest) : flag, c: latest ? 'p' : fc, n: latest ? 1 : 0, o: latest ? 0 : 1, x: [ff(Z.per, { n: pl }), cl !== null ? ff(Z.cy, { n: cl }) : ''].filter(Boolean).join(' · ') });
+        }
+        if(tl2.length) secs.push({ i: 'cal', t: Z.cyc, s: Z.cycS, b: [{ k: 'tl', r: tl2 }] });
         if(m === 'ttc'){
-          var lg = {}; try{ lg = X.logs.map() || {}; }catch(e){}
-          var ks = Object.keys(lg).filter(function(k){ return k >= U.fmtKey(U.addDays(U.todayDate(), -90)); }).sort().reverse(), tr = [];
-          ks.forEach(function(k){ var e = lg[k], a = []; if(e.lh) a.push('LH: ' + e.lh); if(typeof e.bbt === 'number') a.push(e.bbt + '°C'); if(e.sex === 'yes') a.push('♥'); if(e.preg) a.push('HCG: ' + e.preg); if(a.length) tr.push([md(k), a.join(' · ')]); });
-          if(tr.length) secs.push({ t: '🌱 ' + tx.mode.ttc, table: { h: [tx.resH[0], ''], r: tr.slice(0, 60) } });
+          var lgm2 = {}; try{ lgm2 = X.logs.map() || {}; }catch(e){}
+          var ks = Object.keys(lgm2).filter(function(k){ return k >= U.fmtKey(U.addDays(td, -90)); }).sort().reverse(), trr = [];
+          ks.forEach(function(k){ var e = lgm2[k], a = []; if(e.lh) a.push('LH: ' + e.lh); if(typeof e.bbt === 'number') a.push(e.bbt + '°C'); if(e.sex === 'yes') a.push('♥'); if(e.preg) a.push('HCG: ' + e.preg); if(a.length) trr.push([fw(k), a.join(' · ')]); });
+          if(trr.length) secs.push({ i: 'egg', t: Z.ttcL, s: Z.ttcLS, b: [{ k: 'tbl', h: Z.h, r: trr.slice(0, 40) }] });
         }
       }
     }
-    if(inc.sym){ var ts = topSym(90, 12); if(ts.length) secs.push({ t: tx.inc.sym[0], list: ts.map(function(x){ return x.s + ' ×' + x.n + ' (' + md(x.last) + ')'; }) }); }
-    if(inc.res){ var cats = tx.cat[m], rl = resLive(m); if(rl.length) secs.push({ t: tx.inc.res[0], table: { h: tx.resH, r: rl.slice(0, 150).map(function(e){ return [md(e.date), (cats[e.cat | 0] ? cats[e.cat | 0] + ' · ' : '') + e.item, e.val, e.unit || '', e.note || '']; }) } }); }
-    if(inc.qs){ var qs = qList(M_DEPT[m]).filter(function(q){ return !q.ok; }).map(function(q){ return q.q; }); if(qs.length) secs.push({ t: tx.inc.qs[0], list: qs }); }
-    return { v: 1, mode: m, title: tx.drTitle, sub: sub, sections: secs, note: tx.disc };
+
+    /* 症状 */
+    if(inc.sym){ var ts = topSym(90, 12); if(ts.length) secs.push({ i: 'pill', t: Z.sym, s: Z.symS, b: [{ k: 'chips', r: ts.map(function(x){ return { n: x.s, c: '×' + x.n, s: Z.lastW + fd(x.last, false) }; }) }] }); }
+
+    /* 检查结果：同一项目取最新一条，和上一次比 */
+    if(inc.res){
+      var cats = tx.cat[m], rl = resLive(m), seen = {}, order = [], blocks = [];
+      rl.forEach(function(e){ var key = String(e.item || '').trim().toLowerCase(); if(!key) return; if(!seen[key]){ seen[key] = []; order.push(key); } seen[key].push(e); });
+      function num(v){ var n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : null; }
+      order.slice(0, 12).forEach(function(key){
+        var a = seen[key], e = a[0], pv = a[1] || null, o = { k: 'res', n: (cats[e.cat | 0] ? cats[e.cat | 0] + ' · ' : '') + e.item, v: e.val, u: e.unit || '', h: fd(e.date) + ' · ' + agoK(e.date), nt: e.note || '', tr: null };
+        if(pv){
+          o.h += ' ｜ ' + ff(Z.prev, { v: pv.val + (pv.unit ? ' ' + pv.unit : ''), d: fd(pv.date) });
+          var a1 = num(e.val), b1 = num(pv.val);
+          if(a1 !== null && b1 !== null){
+            if(b1 !== 0 && a1 > b1) o.tr = { c: 'up', x: ff(Z.tr.up, { x: Z.ratio(a1 / b1) }) };
+            else if(b1 !== 0 && a1 < b1) o.tr = { c: 'dn', x: ff(Z.tr.dn, { x: Z.ratioD(a1 / b1) }) };
+            else if(a1 === b1) o.tr = { c: 'eq', x: Z.tr.eq };
+          }
+        }
+        blocks.push(o);
+      });
+      if(blocks.length) secs.push({ i: 'flask', t: Z.res, s: Z.resS, b: blocks });
+    }
+
+    /* 想问医生的问题 */
+    if(inc.qs){ var qs = qList(M_DEPT[m]).filter(function(q){ return !q.ok; }).map(function(q){ return q.q; }); if(qs.length) secs.push({ i: 'q', t: Z.qs, s: '', b: [{ k: 'q', r: qs }] }); }
+
+    return { v: 2, mode: m, title: tx.drTitle, sub: tx.mode[m], big: big, sections: secs, note: tx.disc };
   }
   function authUser(){ var a = null; try{ a = window.auth || ((typeof auth !== 'undefined') ? auth : null); }catch(e){} return a && a.currentUser ? a.currentUser : null; }
   function post(fn, body, cb){
@@ -49421,7 +49603,7 @@ window.LunaQRsvg = function(text, px){ var m = window.LunaQR(text), n = m.length
   }
   function hide(){ var p = $('lunaMedPanel'); if(p){ p.style.display = 'none'; p.classList.remove('mOut'); p.__cl = 0; } try{ document.body.style.overflow = ''; }catch(e){} }
   function close(){ var p = $('lunaMedPanel'); if(!p || p.style.display !== 'block' || p.__cl) return; p.__cl = 1; p.classList.remove('mIn'); p.classList.add('mOut'); setTimeout(hide, 190); }
-  function back(){ if(pg !== 'hub'){ go('hub'); return; } close(); }
+  function back(){ if(pg === 'shr' && last){ last = null; render(); var q = $('lunaMedPanel'); if(q) q.scrollTop = 0; return; } if(pg !== 'hub'){ go('hub'); return; } close(); }
 
   /* ══ 统计页入口（放在「日常记录」上面，各模式都显示）══ */
   function tile(){
@@ -49549,6 +49731,67 @@ window.LunaQRsvg = function(text, px){ var m = window.LunaQR(text), n = m.length
   try{ var bell = document.getElementById('lunaStatsBell'); document.addEventListener('click', function(e){ var t = e.target; if(t && t.closest && t.closest('#lunaStatsBell')) pull(); }, true); }catch(e){}
   window.LunaDocReply = { pull: pull };
   }catch(err){ try{ console.warn('LunaDocReply', err); }catch(_){} }
+})();
+</script>
+
+<style id="lunaB3Css">
+/* 款式3 按钮（浅紫底 + 右侧紫色圆形图标）：开启备孕/备孕记录保存/体温页「记录」/开启怀孕模式/宝宝出生了/体重保存/添加产检/产检保存 */
+button.lunaB3{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:rgba(var(--purple-rgb,124,92,191),.14)!important;color:var(--purple,#7c5cbf)!important;border:0!important;border-radius:18px!important;padding:12px 12px 12px 20px!important;min-height:58px;font-size:16px!important;font-weight:700!important;letter-spacing:0!important;box-shadow:none!important;text-align:start;position:relative;overflow:hidden;-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:transform .12s ease}
+button.lunaB3:active{transform:scale(.97)}
+button.lunaB3>span{flex:1;min-width:0}
+button.lunaB3::after{content:"";flex:none;width:32px;height:32px;border-radius:50%;background-color:var(--purple,#7c5cbf);background-position:center;background-repeat:no-repeat;background-size:16px}
+button.lunaB3[data-b3=go]::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E")}
+button.lunaB3[data-b3=ok]::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
+button.lunaB3[data-b3=add]::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E")}
+.lunaB3 .lunaRp3,#lpgSubGo .lunaRp3{position:absolute;border-radius:50%;pointer-events:none;background:rgba(var(--purple-rgb,124,92,191),.28);transform:scale(0);animation:lunaRp3Go .65s ease-out forwards}
+#lpgSubGo{position:relative;overflow:hidden;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#lpgSubGo .lunaRp3{background:rgba(40,16,80,.3)}
+@keyframes lunaRp3Go{from{transform:scale(0);opacity:1}to{transform:scale(1);opacity:0}}
+/* 全局 .stat-card:active 会让整张卡缩一下（看起来整页在动），这几页的卡片关掉 */
+#ttcStatsPanel .stat-card,#ttcStatsPanel .stat-card:active,#ttcLogPanel .stat-card,#ttcLogPanel .stat-card:active,#pregVisitPanel .stat-card,#pregVisitPanel .stat-card:active{transform:none!important;filter:none!important}
+</style>
+<script id="lunaB3Js">
+(function(){
+  try{
+  var LIST = [
+    ['button[onclick="LunaTtc.save()"]', 'ok', 1],
+    ['button[onclick="LunaTtc.logs.save()"]', 'ok', 0],
+    ['button[onclick="LunaTtc.logs.open()"]', 'add', 0],
+    ['#pregSaveBtn', 'ok', 1],
+    ['#pregBirthBtn', 'go', 1],
+    ['button[onclick="LunaPreg.track.saveWeightForm()"]', 'ok', 0],
+    ['button[onclick="LunaPreg.track.openVisitForm()"]', 'add', 0],
+    ['button[onclick="LunaPreg.track.submitVisit()"]', 'ok', 0]
+  ];
+  var RE = /^\s*[＋+]\s*|\s*[✓✔›]\s*$/g;
+  function clean(sp){ var t = sp.textContent, n = t.replace(RE, ''); if(n !== t && n) sp.textContent = n; }
+  function setup(){
+    LIST.forEach(function(it){
+      var bs = document.querySelectorAll(it[0]), i;
+      for(i = 0; i < bs.length; i++){
+        var b = bs[i]; if(b.getAttribute('data-b3')) continue;
+        b.classList.add('lunaB3'); b.setAttribute('data-b3', it[1]); if(it[2]) b.setAttribute('data-rp3', '1');
+        var sp = b.querySelector('span'); if(sp){ clean(sp); try{ new MutationObserver(function(sp){ return function(){ clean(sp); }; }(sp)).observe(sp, { childList: true, characterData: true, subtree: true }); }catch(e){} }
+      }
+    });
+  }
+  function rip(btn, cx, cy, center){
+    var r = btn.getBoundingClientRect(); if(!r.width) return;
+    var x = center ? r.width / 2 : cx - r.left, y = center ? r.height / 2 : cy - r.top;
+    var rad = Math.sqrt(Math.pow(Math.max(x, r.width - x), 2) + Math.pow(Math.max(y, r.height - y), 2));
+    var el = document.createElement('i'); el.className = 'lunaRp3';
+    el.style.width = el.style.height = (rad * 2) + 'px'; el.style.left = (x - rad) + 'px'; el.style.top = (y - rad) + 'px';
+    btn.appendChild(el);
+    var rm = function(){ try{ el.parentNode.removeChild(el); }catch(e){} };
+    el.addEventListener('animationend', rm); setTimeout(rm, 900);
+  }
+  var SEL = 'button.lunaB3,#lpgSubGo';
+  document.addEventListener('pointerdown', function(e){ var b = e.target && e.target.closest ? e.target.closest(SEL) : null; if(b) rip(b, e.clientX, e.clientY, false); }, true);
+  document.addEventListener('click', function(e){ var b = e.target && e.target.closest ? e.target.closest(SEL) : null; if(b && e.detail === 0) rip(b, 0, 0, true); }, true);
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
+  setTimeout(setup, 1500);
+  window.LunaB3 = { setup: setup };
+  }catch(e){}
 })();
 </script>
 

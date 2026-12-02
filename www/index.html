@@ -44188,6 +44188,7 @@ var BKB = [
       var ks2 = SYM.map(function(r){ return r[0]; }).filter(function(k){ return hit[k]; }).slice(0, 4);
       o.sym = ks2.length ? { k: ks2, d: tk2 } : null;
     }catch(e){}
+    try{ o.want = wantNow(); o.cust = custList(); }catch(e){}
     return o;
   }
 
@@ -44231,6 +44232,7 @@ var BKB = [
     + '#lunaPt .b2{display:block;width:100%;margin-top:8px;padding:12px;border:1.5px solid #e3dbf1;border-radius:14px;background:#fff;color:#7c5cbf;font-size:14px;font-weight:700;font-family:inherit}'
     + '#lunaPt .lk{background:#f6f2fc;border-radius:12px;padding:11px;font-size:13px;color:#7c5cbf;word-break:break-all;font-weight:600;text-align:center;user-select:all;-webkit-user-select:all}'
     + '#lunaPt .st{display:block;text-align:center;margin:14px;color:#c0405f;font-size:13px;font-weight:600}#lunaPt .nt{margin:8px 18px;font-size:11.5px;color:#8b84a0;line-height:1.7}#lunaPt .gr{font-size:12px;color:#2e9e6b;font-weight:700;margin-bottom:8px}'
+    + '#lunaPt .ptWg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}#lunaPt .ptWg button{border:0;border-radius:14px;padding:10px 4px;font-size:12px;font-weight:700;background:rgba(124,92,191,.1);color:#4a3a66;font-family:inherit;line-height:1.3}#lunaPt .ptWg button em{display:block;font-style:normal;font-size:22px;margin-bottom:3px}#lunaPt .ptWg button.on{background:#7c5cbf;color:#fff;box-shadow:0 6px 14px rgba(124,92,191,.3)}#lunaPt .ptH{display:flex;align-items:center;gap:8px}#lunaPt .ptH b{font-size:14px}#lunaPt .ptFree{margin-left:auto;font-size:10.5px;font-weight:800;color:#2e9e6b;background:#e2f5ea;border-radius:8px;padding:2px 7px}#lunaPt .ptVb{margin-left:auto;font-size:10.5px;font-weight:800;color:#fff;background:linear-gradient(135deg,#f2b84b,#e8799b);border-radius:8px;padding:2px 7px}#lunaPt .ptS{font-size:11.5px;color:#8b84a0;margin:3px 0 4px;line-height:1.5}#lunaPt .ptHr{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px dashed #eee8f8;font-size:13.5px;line-height:1.45}#lunaPt .ptHr em{font-style:normal;font-size:20px}#lunaPt .ptHr small{display:block;color:#8b84a0;font-size:11.5px}#lunaPt .ptLock{position:relative}#lunaPt .ptBlur{filter:blur(4px);opacity:.55;pointer-events:none;user-select:none;-webkit-user-select:none}#lunaPt .ptMon{background:linear-gradient(135deg,#7c5cbf,#c477b0);color:#fff;border-radius:18px;padding:14px 16px;margin-top:8px}#lunaPt .ptMon small{font-size:12px;font-weight:700;opacity:.85}#lunaPt .ptMon .n{font-size:34px;font-weight:900;line-height:1.15}#lunaPt .ptMon .n span{font-size:14px;font-weight:700}#lunaPt .ptMon .r{display:flex;gap:8px;margin-top:10px}#lunaPt .ptMon .r div{flex:1;background:rgba(255,255,255,.18);border-radius:12px;padding:7px 4px;text-align:center;font-size:15px}#lunaPt .ptMon .r b{display:block;font-size:18px}#lunaPt .ptMon .q{margin-top:10px;font-size:12.5px;line-height:1.55;background:rgba(255,255,255,.15);border-radius:10px;padding:8px 10px}#lunaPt .ptChip{display:inline-flex;align-items:center;gap:6px;background:#f6f2fc;border-radius:12px;padding:7px 10px;font-size:13px;margin:8px 6px 0 0}#lunaPt .ptChip i{font-style:normal;color:#8b84a0;cursor:pointer;padding:0 2px}#lunaPt .ptCt{display:flex;gap:8px;margin-top:8px}#lunaPt .ptCt input{flex:1;min-width:0;margin-top:0}#lunaPt .ptCt button{border:0;border-radius:12px;padding:0 16px;font-weight:800;font-family:inherit;background:rgba(124,92,191,.14);color:#7c5cbf}#lunaPt .b2.lunaB3{display:flex;margin-top:8px}#lunaPt>.bt.lunaB3{width:calc(100% - 28px)}#lunaPt .ptPay{width:100%}'
     + '#lunaPtEntry .pt-vip{display:inline-block;background:linear-gradient(135deg,#f2b84b,#e8799b);color:#fff;border-radius:8px;font-size:10.5px;padding:2px 7px;margin-left:6px}';
   function addCss(){ if(document.getElementById('lunaPartnerCss')) return; var s = document.createElement('style'); s.id = 'lunaPartnerCss'; s.textContent = css; document.head.appendChild(s); }
   /* ───── 回执：对方"打开网址"和"点我看过了"是两件事，分开显示 ───── */
@@ -44259,9 +44261,9 @@ var BKB = [
     updateEntry(); if(bg){ var r = document.getElementById('ptRc'); if(r) r.outerHTML = rcHtml(); }
   }
   function refreshSeen(force){
-    if(!ls(K_TOK) || !pro()) return;
+    if(!ls(K_TOK)) return;
     if(!force && Date.now() - lastSeenPoll < 45000) return; lastSeenPoll = Date.now();
-    call({ action: 'status' }, 8000).then(function(r){ if(!r.active){ ls(K_TOK, null); SEEN = null; updateEntry(); render(); } else applySeen(r.seen); }, function(){});
+    call({ action: 'status' }, 8000).then(function(r){ var ph = JSON.stringify([HIST.length && HIST[0].at, HMORE, SPRO]); applyHist(r); if(!r.active){ ls(K_TOK, null); SEEN = null; updateEntry(); render(); } else { applySeen(r.seen); if(bg && ph !== JSON.stringify([HIST.length && HIST[0].at, HMORE, SPRO])) render(); } }, function(){});
   }
   var bg = null, genBusy = false, stopArm = 0;
   function close(){ if(!bg) return; var b = bg; bg = null; b.classList.remove('on'); try{ document.body.style.overflow = ''; }catch(e){} setTimeout(function(){ if(b.parentNode) b.parentNode.removeChild(b); }, 260); }
@@ -44272,10 +44274,11 @@ var BKB = [
     var h = '<div class="hd">💞 ' + esc(t.title) + '<button id="ptX" aria-label="' + esc(t.close) + '">✕</button></div><div class="sb">' + esc(t.sub) + '</div>'
       + '<div class="cd"><b style="font-size:13px">' + esc(t.nick) + '</b><input id="ptNick" maxlength="20" placeholder="' + esc(t.nickPh) + '" value="' + esc(ls(K_NICK) || '') + '"></div>'
       + '<div class="cd">' + rows.map(function(r){ return '<div class="rw" data-k="' + r[0] + '"><div><b>' + esc(t[r[1]]) + '</b><small>' + esc(t[r[1] + '_d']) + '</small></div><div class="sw ' + (f[r[0]] ? 'on' : '') + '"></div></div>'; }).join('') + '</div>';
-    if(!tok) h += '<button class="bt" id="ptGen">' + esc(t.gen) + '</button>';
-    else h += '<div class="cd"><div class="gr">● ' + esc(t.sharing) + '</div><div class="lk" id="ptLink">' + esc(url()) + '</div><button class="bt" id="ptShare" style="width:100%;margin:10px 0 0">' + esc(t.share) + '</button><button class="b2" id="ptCopy">' + esc(t.copy) + '</button>' + rcHtml() + '</div><span class="st" id="ptStop">' + esc(t.stop) + '</span>';
+    if(!tok) h += '<button class="bt lunaB3" data-b3="go" id="ptGen">' + esc(t.gen) + '</button>';
+    else h += exWantHtml() + '<div class="cd"><div class="gr">● ' + esc(t.sharing) + '</div><div class="lk" id="ptLink">' + esc(url()) + '</div><button class="bt lunaB3" data-b3="go" id="ptShare" style="width:100%;margin:10px 0 0">' + esc(t.share) + '</button><button class="b2 lunaB3" data-b3="copy" id="ptCopy">' + esc(t.copy) + '</button>' + rcHtml() + '</div><span class="st" id="ptStop">' + esc(t.stop) + '</span>';
+    if(tok) h += exMoreHtml();
     h += '<div class="nt">' + esc(t.priv) + '</div>';
-    box.innerHTML = h;
+    box.innerHTML = h; bindExtra(box);
     document.getElementById('ptX').onclick = close;
     var nk = document.getElementById('ptNick'); nk.onchange = nk.onblur = function(){ var v = nk.value.replace(/[<>&"'`\\]/g, '').trim().slice(0, 20); if(v !== (ls(K_NICK) || '')){ ls(K_NICK, v); push(true); } };
     Array.prototype.forEach.call(box.querySelectorAll('.rw'), function(r){ r.onclick = function(){ var k = r.getAttribute('data-k'), ff = flags(); ff[k] = !ff[k]; ls(K_FLAGS, JSON.stringify(ff)); r.querySelector('.sw').classList.toggle('on', ff[k]); push(true); }; });
@@ -44283,6 +44286,104 @@ var BKB = [
     var sh = document.getElementById('ptShare'); if(sh) sh.onclick = doShare;
     var cp = document.getElementById('ptCopy'); if(cp) cp.onclick = doCopy;
     var sp = document.getElementById('ptStop'); if(sp) sp.onclick = doStop;
+  }
+  /* ───── 她今天想要 / TA 为你做了 / 心意小结 / 我自己的建议（基础免费，后三项里的完整内容是会员）───── */
+  var EX = {
+    zh: { wantT: '💞 我今天想要…', wantS: '点一个，TA 打开链接就能在最上面看到。再点一次取消。', wantOk: 'TA 打开链接就能看到',
+      w: [['quiet', '🤫', '想安静一会儿'], ['company', '🤗', '想要陪伴'], ['sweet', '🍫', '想吃点甜的'], ['sleep', '😴', '想早点睡'], ['home', '🛋️', '不想出门'], ['talk', '💬', '想聊聊天']],
+      hT: '🔔 TA 为你做了', hS: 'TA 在链接页点了"我做到了"或回应，会出现在这里，也会推送通知。', hE: 'TA 点了"我做到了"或回应后，会出现在这里。', free3: '最近 3 天免费', more: '还有 {n} 件事，开通会员查看全部',
+      mT: '📖 {m} · TA 的心意小结', mS: '这个月 TA 为你做了', mU: '件事', mTop: '💜 TA 最常为你做的：{t}', mNone: '这个月还没有记录，等 TA 点了"我做到了"就会出现。', mGo: '✨ 看看 TA 这个月为你做了多少', mon: function(d){ return (d.getMonth() + 1) + ' 月'; },
+      cT: '✍️ 我自己的贴心建议', cS: '写下今天最想让 TA 做的事，会排在链接页建议的最上面（最多 3 条）。', cPh: '比如：下班帮我买杯热奶茶', cAdd: '添加', cGo: '开通会员，写自己的建议', cFull: '最多 3 条', vip: '会员', newT: 'TA 为你做了一件事 💞',
+      s1: ['TA 给你倒了杯热水 🍵', 'TA 今天帮你做了家务 🧹', 'TA 给了你一个抱抱 🫶'] },
+    th: { wantT: '💞 วันนี้ฉันอยากได้…', wantS: 'เลือกหนึ่งอย่าง เขาเปิดลิงก์แล้วจะเห็นอยู่บนสุด แตะอีกครั้งเพื่อยกเลิก', wantOk: 'เขาเปิดลิงก์แล้วจะเห็นทันที',
+      w: [['quiet', '🤫', 'อยากอยู่เงียบๆ'], ['company', '🤗', 'อยากมีคนอยู่ด้วย'], ['sweet', '🍫', 'อยากกินของหวาน'], ['sleep', '😴', 'อยากนอนเร็ว'], ['home', '🛋️', 'ไม่อยากออกไปไหน'], ['talk', '💬', 'อยากคุยด้วย']],
+      hT: '🔔 เขาทำให้คุณแล้ว', hS: 'เมื่อเขากด "ทำแล้ว" หรือส่งกำลังใจในลิงก์ จะแสดงที่นี่และแจ้งเตือนคุณ', hE: 'เมื่อเขากด "ทำแล้ว" หรือส่งกำลังใจ จะแสดงที่นี่', free3: 'ดูฟรี 3 วันล่าสุด', more: 'ยังมีอีก {n} เรื่อง สมัครสมาชิกเพื่อดูทั้งหมด',
+      mT: '📖 {m} · สรุปความใส่ใจของเขา', mS: 'เดือนนี้เขาทำให้คุณ', mU: 'เรื่อง', mTop: '💜 สิ่งที่เขาทำให้บ่อยที่สุด: {t}', mNone: 'เดือนนี้ยังไม่มีบันทึก เมื่อเขากด "ทำแล้ว" จะขึ้นที่นี่', mGo: '✨ ดูว่าเดือนนี้เขาทำอะไรให้คุณบ้าง', mon: function(d){ return ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][d.getMonth()]; },
+      cT: '✍️ คำแนะนำของฉันเอง', cS: 'เขียนสิ่งที่อยากให้เขาทำวันนี้ จะขึ้นเป็นข้อแรกในลิงก์ (สูงสุด 3 ข้อ)', cPh: 'เช่น เลิกงานซื้อชานมร้อนมาให้หน่อย', cAdd: 'เพิ่ม', cGo: 'สมัครสมาชิกเพื่อเขียนคำแนะนำเอง', cFull: 'สูงสุด 3 ข้อ', vip: 'สมาชิก', newT: 'เขาทำบางอย่างให้คุณ 💞',
+      s1: ['เขาชงน้ำอุ่นให้ 🍵', 'เขาช่วยงานบ้าน 🧹', 'เขาส่งกอดมาให้ 🫶'] },
+    en: { wantT: "💞 Today I'd like…", wantS: 'Pick one; they will see it at the top of the link. Tap again to clear.', wantOk: 'They will see it when they open the link',
+      w: [['quiet', '🤫', 'Some quiet time'], ['company', '🤗', 'Some company'], ['sweet', '🍫', 'Something sweet'], ['sleep', '😴', 'An early night'], ['home', '🛋️', 'A day at home'], ['talk', '💬', 'A good talk']],
+      hT: '🔔 What they did for you', hS: 'When they tap “Done” or send something on the link, it shows here and you get a notification.', hE: 'When they tap “Done” or send something, it will show here.', free3: 'Last 3 days free', more: '{n} more. Get Premium to see them all',
+      mT: '📖 {m} · Their care this month', mS: 'This month they did', mU: 'things for you', mTop: '💜 What they did most: {t}', mNone: 'Nothing yet this month. It will appear when they tap “Done”.', mGo: '✨ See how much they did for you this month', mon: function(d){ return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]; },
+      cT: '✍️ My own tips', cS: 'Write what you would most like them to do today; it goes to the top of the link (up to 3).', cPh: 'e.g. Pick up a hot milk tea after work', cAdd: 'Add', cGo: 'Get Premium to write your own tips', cFull: 'Up to 3', vip: 'Premium', newT: 'They did something for you 💞',
+      s1: ['They made you a warm drink 🍵', 'They did the chores today 🧹', 'They sent you a hug 🫶'] },
+    vi: { wantT: '💞 Hôm nay mình muốn…', wantS: 'Chọn một điều, họ mở liên kết sẽ thấy ngay trên cùng. Chạm lần nữa để bỏ.', wantOk: 'Họ mở liên kết sẽ thấy ngay',
+      w: [['quiet', '🤫', 'Muốn yên tĩnh'], ['company', '🤗', 'Muốn có người bên cạnh'], ['sweet', '🍫', 'Muốn ăn đồ ngọt'], ['sleep', '😴', 'Muốn ngủ sớm'], ['home', '🛋️', 'Không muốn ra ngoài'], ['talk', '💬', 'Muốn trò chuyện']],
+      hT: '🔔 Họ đã làm cho bạn', hS: 'Khi họ bấm “Đã làm” hoặc gửi lời nhắn trên liên kết, sẽ hiện ở đây và có thông báo.', hE: 'Khi họ bấm “Đã làm” hoặc gửi lời nhắn, sẽ hiện ở đây.', free3: 'Miễn phí 3 ngày gần nhất', more: 'Còn {n} việc nữa, đăng ký hội viên để xem hết',
+      mT: '📖 {m} · Sự quan tâm của họ', mS: 'Tháng này họ đã làm', mU: 'việc cho bạn', mTop: '💜 Việc họ làm nhiều nhất: {t}', mNone: 'Tháng này chưa có. Khi họ bấm “Đã làm” sẽ hiện ở đây.', mGo: '✨ Xem tháng này họ đã làm bao nhiêu điều cho bạn', mon: function(d){ return 'Tháng ' + (d.getMonth() + 1); },
+      cT: '✍️ Gợi ý của riêng mình', cS: 'Viết điều bạn muốn họ làm hôm nay, sẽ đứng đầu danh sách trên liên kết (tối đa 3).', cPh: 'Ví dụ: tan làm mua giúp mình ly trà sữa nóng', cAdd: 'Thêm', cGo: 'Đăng ký hội viên để tự viết gợi ý', cFull: 'Tối đa 3', vip: 'Hội viên', newT: 'Họ đã làm một điều cho bạn 💞',
+      s1: ['Họ pha đồ uống ấm cho bạn 🍵', 'Họ làm việc nhà hôm nay 🧹', 'Họ gửi bạn một cái ôm 🫶'] }
+  };
+  function EXT(){ return EX[L()] || EX.en; }
+  var HIST = [], HMORE = 0, SPRO = null;
+  function isPro2(){ return SPRO === null ? pro() : (SPRO || pro()); }
+  function jget(k, d){ try{ var v = JSON.parse(ls(k) || 'null'); return v == null ? d : v; }catch(e){ return d; } }
+  function wantNow(){ var w = jget('luna_partner_want', null); return (w && w.d === key(new Date())) ? w : null; }
+  function custList(){ var a = jget('luna_partner_cust', []); return Array.isArray(a) ? a.filter(function(x){ return typeof x === 'string' && x; }).slice(0, 3) : []; }
+  var soonT = 0;
+  function pushSoon(){ clearTimeout(soonT); soonT = setTimeout(function(){ if(pushing){ pushSoon(); return; } push(true); }, 600); }
+  function payBtn(txt){ return '<button type="button" class="lunaB3 ptPay" data-b3="go" style="margin-top:10px"><span>' + esc(txt) + '</span></button>'; }
+  function exWantHtml(){
+    var x = EXT(), w = wantNow();
+    return '<div class="cd"><b style="font-size:14px">' + esc(x.wantT) + '</b><div style="font-size:11.5px;color:#8b84a0;margin:3px 0 0;line-height:1.5">' + esc(x.wantS) + '</div><div class="ptWg">'
+      + x.w.map(function(o){ return '<button type="button" class="' + (w && w.k === o[0] ? 'on' : '') + '" data-want="' + o[0] + '"><em>' + o[1] + '</em>' + esc(o[2]) + '</button>'; }).join('') + '</div></div>';
+  }
+  function hRow(h){ return '<div class="ptHr"><em>' + esc(h.e || '💜') + '</em><div>' + esc(h.t || '') + '<small>' + esc(tfmt(h.at)) + '</small></div></div>'; }
+  function exMoreHtml(){
+    var x = EXT(), p = isPro2(), h = '';
+    h += '<div class="cd"><div class="ptH"><b>' + esc(x.hT) + '</b>' + (p ? '' : '<span class="ptFree">' + esc(x.free3) + '</span>') + '</div><div class="ptS">' + esc(x.hS) + '</div>';
+    h += HIST.length ? HIST.slice(0, p ? 60 : 30).map(hRow).join('') : '<div class="ptS" style="padding:8px 0">' + esc(x.hE) + '</div>';
+    if(!p && HMORE > 0) h += '<div class="ptLock"><div class="ptBlur">' + x.s1.map(function(s, i){ return hRow({ e: s.slice(-2), t: s, at: Date.now() - (5 + i) * 86400000 }); }).join('') + '</div></div>' + payBtn(x.more.replace('{n}', HMORE));
+    h += '</div>';
+    // 心意小结（本月）
+    var now = new Date(), m0 = new Date(now.getFullYear(), now.getMonth(), 1).getTime(), mo = HIST.filter(function(e){ return e.at >= m0; }), cnt = {}, last = {};
+    mo.forEach(function(e){ var k = e.e || '💜'; cnt[k] = (cnt[k] || 0) + 1; if(!last[k]) last[k] = e.t; });
+    var top = Object.keys(cnt).sort(function(a, b){ return cnt[b] - cnt[a]; });
+    var card = p ? (mo.length ? '<div class="ptMon"><small>' + esc(x.mS) + '</small><div class="n">' + mo.length + ' <span>' + esc(x.mU) + '</span></div><div class="r">' + top.slice(0, 3).map(function(k){ return '<div><b>' + cnt[k] + '</b>' + k + '</div>'; }).join('') + '</div><div class="q">' + esc(x.mTop.replace('{t}', String(last[top[0]] || '').replace(/^[^：:]{0,12}[：:]\s*/, ''))) + '</div></div>' : '<div class="ptS" style="padding:8px 0">' + esc(x.mNone) + '</div>')
+      : '<div class="ptLock"><div class="ptBlur"><div class="ptMon"><small>' + esc(x.mS) + '</small><div class="n">7 <span>' + esc(x.mU) + '</span></div><div class="r"><div><b>3</b>🍵</div><div><b>2</b>🧹</div><div><b>1</b>🍲</div></div><div class="q">💜 …</div></div></div></div>' + payBtn(x.mGo);
+    h += '<div class="cd"><div class="ptH"><b>' + esc(x.mT.replace('{m}', x.mon(now))) + '</b><span class="ptVb">' + esc(x.vip) + '</span></div>' + card + '</div>';
+    // 我自己的建议
+    var cs = custList();
+    h += '<div class="cd"><div class="ptH"><b>' + esc(x.cT) + '</b><span class="ptVb">' + esc(x.vip) + '</span></div><div class="ptS">' + esc(x.cS) + '</div>';
+    if(p){ h += '<div>' + cs.map(function(c, i){ return '<span class="ptChip">💜 ' + esc(c) + ' <i data-cx="' + i + '">✕</i></span>'; }).join('') + '</div>'
+      + (cs.length < 3 ? '<div class="ptCt"><input id="ptCin" maxlength="30" placeholder="' + esc(x.cPh) + '"><button type="button" id="ptCadd">' + esc(x.cAdd) + '</button></div>' : '<div class="ptS" style="margin-top:8px">' + esc(x.cFull) + '</div>'); }
+    else h += '<div class="ptLock"><div class="ptBlur"><span class="ptChip">💜 ' + esc(x.cPh) + '</span></div></div>' + payBtn(x.cGo);
+    return h + '</div>';
+  }
+  function bindExtra(box){
+    var x = EXT();
+    Array.prototype.forEach.call(box.querySelectorAll('[data-want]'), function(b){ b.onclick = function(){
+      var k = b.getAttribute('data-want'), w = wantNow();
+      if(w && w.k === k) ls('luna_partner_want', null); else { ls('luna_partner_want', JSON.stringify({ k: k, d: key(new Date()) })); toast(x.wantOk); }
+      Array.prototype.forEach.call(box.querySelectorAll('[data-want]'), function(o){ var ww = wantNow(); o.className = (ww && ww.k === o.getAttribute('data-want')) ? 'on' : ''; });
+      pushSoon();
+    }; });
+    Array.prototype.forEach.call(box.querySelectorAll('.ptPay'), function(b){ b.onclick = function(){
+      try{ if(window.LunaAfterPay) window.LunaAfterPay.set(function(){ SPRO = null; open(); }); }catch(e){}
+      close(); setTimeout(paywall, 280);
+    }; });
+    var ad = document.getElementById('ptCadd'); if(ad) ad.onclick = function(){
+      var inp = document.getElementById('ptCin'), v = String(inp && inp.value || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 30); if(!v) return;
+      var cs = custList(); if(cs.length >= 3 || cs.indexOf(v) >= 0) return; cs.push(v); ls('luna_partner_cust', JSON.stringify(cs)); render(); pushSoon(); toast(x.wantOk);
+    };
+    Array.prototype.forEach.call(box.querySelectorAll('[data-cx]'), function(i){ i.onclick = function(){ var cs = custList(); cs.splice(+i.getAttribute('data-cx'), 1); ls('luna_partner_cust', JSON.stringify(cs)); render(); pushSoon(); }; });
+  }
+  /* 新的"TA 为你做了"：提示一下，并放进统计页铃铛 */
+  function applyHist(r){
+    if(!r) return; HIST = Array.isArray(r.hist) ? r.hist : []; HMORE = r.histMore | 0; if(typeof r.pro === 'boolean') SPRO = r.pro;
+    var newest = HIST.length ? HIST[0].at : 0, seenAt = +(ls('luna_partner_hl') || 0);
+    if(newest && seenAt && newest > seenAt){
+      var fresh = HIST.filter(function(h){ return h.at > seenAt; }).slice(0, 5);
+      try{
+        if(typeof notifList !== 'undefined' && Array.isArray(notifList)){
+          fresh.forEach(function(h){ var id = 'pd_' + h.at; if(!notifList.some(function(n){ return String(n.id) === id; })) notifList.unshift({ id: id, icon: h.e || '💞', type: 'purple', title: EXT().newT, desc: esc(h.t || ''), time: (typeof nowTH === 'function' ? nowTH() : Date.now()) - Math.max(0, Date.now() - h.at), read: false }); });
+          notifList.sort(function(a, b){ return b.time - a.time; }); if(notifList.length > 20) notifList.length = 20;
+          if(typeof saveNotifs === 'function') saveNotifs(); var d = document.querySelector('.bell-dot'); if(d) d.style.display = 'block';
+        }
+      }catch(e){}
+      toast(fresh[0].t);
+    }
+    if(newest) ls('luna_partner_hl', String(Math.max(newest, seenAt)));
   }
   function paywall(){ try{ window._lunaPaySrc = 'partner_share'; if(typeof window.showVipPaywall === 'function') window.showVipPaywall(); }catch(e){} }
 
@@ -44345,7 +44446,6 @@ var BKB = [
     var t = T(), m = mode();
     if(Date.now() - lastOpen < 700) return; lastOpen = Date.now();   // 连点只算一次
     if(m === 'pp'){ toast(t.noPP); return; }
-    if(!pro()){ showIntro(); return; }   // 先让她看懂这个功能长什么样，再决定要不要开会员
     addCss(); close();
     bg = document.createElement('div'); bg.id = 'lunaPtBg'; bg.innerHTML = '<div id="lunaPt"></div>';
     bg.addEventListener('click', function(e){ if(e.target === bg) close(); });
@@ -44406,7 +44506,7 @@ var BKB = [
   var lastSig = '', lastPush = 0, pushing = false;
   function sig(p){ var c = {}; for(var k in p) if(k !== 'action') c[k] = p[k]; return JSON.stringify(c); }
   function push(force){
-    if(!ls(K_TOK) || pushing || !pro()) return;
+    if(!ls(K_TOK) || pushing) return;
     var p = payload(); if(p.err) return;
     var s = sig(p); if(!force && s === lastSig) return;
     if(Date.now() - lastPush < 20000 && !force) return;
@@ -44423,7 +44523,7 @@ var BKB = [
     e.querySelector('.pt-t').textContent = t.entry;
     var st = (SEEN && SEEN.reacts && SEEN.reacts.length) ? t.e_react : SEEN && SEEN.ackAt ? t.e_ack : (SEEN && SEEN.openAt ? t.e_open : (on ? t.e_idle : ''));
     e.querySelector('.pt-d').innerHTML = on ? '<span style="color:' + ((SEEN && SEEN.openAt) ? '#2e9e6b;font-weight:700' : '#8b84a0') + '">● ' + esc(st) + '</span>' : esc(t.entryD);
-    e.querySelector('.pt-vip').textContent = t.vip;
+    var vb = e.querySelector('.pt-vip'); vb.textContent = ''; vb.style.display = 'none';
   }
   function mount(){
     if(document.getElementById('lunaPtEntry')) return true;
@@ -44443,7 +44543,7 @@ var BKB = [
   document.addEventListener('luna-lang-changed', updateEntry);
   /* 语言切换后入口文字跟着变：App 切语言时不一定会发事件，所以每 1.5 秒对一下当前语言，变了就刷新这一行 */
   var _lastLang = ''; setInterval(function(){ try{ var cur = L() + '|' + (ls('luna_ui_en') || '') + '|' + (ls('luna_ui_vi') || ''); if(cur !== _lastLang){ _lastLang = cur; updateEntry(); } }catch(e){} }, 1500);
-  window.LunaPartner = { open: open, close: close, _payload: payload, _push: push, _mount: mount };
+  window.LunaPartner = { open: open, close: close, _payload: payload, _push: push, _mount: mount, _hist: function(r){ applyHist(r); if(bg) render(); } };
 })();
 </script>
 <script id="lunaVerReport">
@@ -49742,6 +49842,7 @@ button.lunaB3>span{flex:1;min-width:0}
 button.lunaB3::after{content:"";flex:none;width:32px;height:32px;border-radius:50%;background-color:var(--purple,#7c5cbf);background-position:center;background-repeat:no-repeat;background-size:16px}
 button.lunaB3[data-b3=go]::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E")}
 button.lunaB3[data-b3=ok]::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
+button.lunaB3[data-b3=copy]::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='9' width='11' height='11' rx='2'/%3E%3Cpath d='M5 15V5a2 2 0 0 1 2-2h8'/%3E%3C/svg%3E")}
 button.lunaB3[data-b3=add]::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E")}
 .lunaB3 .lunaRp3,#lpgSubGo .lunaRp3{position:absolute;border-radius:50%;pointer-events:none;background:rgba(var(--purple-rgb,124,92,191),.28);transform:scale(0);animation:lunaRp3Go .65s ease-out forwards}
 #lpgSubGo{position:relative;overflow:hidden;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
@@ -49749,6 +49850,12 @@ button.lunaB3[data-b3=add]::after{background-image:url("data:image/svg+xml,%3Csv
 @keyframes lunaRp3Go{from{transform:scale(0);opacity:1}to{transform:scale(1);opacity:0}}
 /* 全局 .stat-card:active 会让整张卡缩一下（看起来整页在动），这几页的卡片关掉 */
 #ttcStatsPanel .stat-card,#ttcStatsPanel .stat-card:active,#ttcLogPanel .stat-card,#ttcLogPanel .stat-card:active,#pregVisitPanel .stat-card,#pregVisitPanel .stat-card:active{transform:none!important;filter:none!important}
+#lunaPt .bt.lunaB3{display:flex;width:100%}
+#lunaPt #ptShare{animation:lunaB3Br 2.4s ease-in-out infinite;transform-origin:center}
+#lunaPt #ptShare:active{animation:none;transform:scale(.97)}
+#lunaPt .gr{animation:lunaB3Dot 2.4s ease-in-out infinite}
+@keyframes lunaB3Br{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(var(--purple-rgb,124,92,191),0)}50%{transform:scale(1.025);box-shadow:0 6px 18px rgba(var(--purple-rgb,124,92,191),.22)}}
+@keyframes lunaB3Dot{0%,100%{opacity:1}50%{opacity:.55}}
 </style>
 <script id="lunaB3Js">
 (function(){

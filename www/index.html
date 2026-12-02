@@ -23459,6 +23459,8 @@ window.setLang = setLang;
     let _lastBackPressAt = 0;
 
     window.Capacitor.Plugins.App.addListener('backButton', function(){
+      /* 付费弹窗在最上层：返回键先关弹窗，不要把下面的功能页一起退掉 */
+      try{ if(document.getElementById('vipPaywallModal') && typeof window.closeVipPaywall === 'function'){ window.closeVipPaywall(); return; } }catch(_e){}
       // ‹ 返回键的满屏小页（周期复盘、宫缩计时、数胎动、备孕记录、产检等，凡是挂了左边缘右滑返回的、且不在下面老清单里的）：
       // 安卓实体返回键 = 点一下这一页左上角的 ‹（带原来的退出动画），只关最上面这一层，不直接跳回首页。
       try{
@@ -26212,7 +26214,7 @@ window.lunaTtcMk = function(c, ic){
         lhrCss(); try{ HS().css(); }catch(e){}
         var full = sample || pro();
         var sl = [slideRings(mo, full, sample), slideClassic(mo, sample), slideBars(mo, full, sample), slideRadar(mo, full, sample), slideNight(mo, full, sample)];
-        var h = '<div class="lhr-car lhrCar">';
+        var h = '<style>.lhrCar .lhr-sl button[onclick*="lunaHrUnlock"]{display:none!important}#lunaHrModal .lhrPayBtn{position:fixed!important;inset-inline:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 44px);width:auto!important;margin:0!important;z-index:5;box-shadow:0 10px 26px rgba(124,92,191,.38)}</style><div class="lhr-car lhrCar">';
         sl.forEach(function(s){ h += '<div class="lhr-sl">' + s + '</div>'; });
         h += '</div><div class="lhr-nav"><button class="lhr-ar lhrPrev" aria-label="prev">‹</button>';
         STY.forEach(function(x, i){ h += '<button class="lhr-dot lhrDot' + (i === 0 ? ' on' : '') + '" aria-label="style ' + (i + 1) + '"></button>'; });
@@ -26300,7 +26302,7 @@ window.lunaTtcMk = function(c, ic){
       } else {
         body = '<div style="margin:6px 0;">' + carousel(model(), false) + '</div>'
           + '<div style="display:flex;align-items:center;justify-content:center;gap:9px;margin:12px 0 2px;flex-wrap:wrap;"><span style="font-size:12px;color:#8b84a0;margin-inline-end:2px;">' + T('PDF 颜色', 'สี PDF') + '</span>' + hrSw() + '</div>'
-          + '<button id="lunaHrPdf" style="display:block;width:100%;padding:15px;margin:14px 0 10px;border:none;border-radius:16px;background:linear-gradient(135deg,#7c5cbf,#c47ab0);color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;">📄 ' + T('保存健康报告 PDF', 'บันทึกรายงานสุขภาพ PDF') + (isPro ? '' : ' 👑') + '</button>'
+          + '<button id="lunaHrPdf" style="display:block;width:100%;padding:15px;margin:14px 0 10px;' + (isPro ? 'border:none;background:linear-gradient(135deg,#7c5cbf,#c47ab0);color:#fff;' : 'border:1.5px solid rgba(124,92,191,.4);background:#fff;color:#7c5cbf;') + 'border-radius:16px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;">📄 ' + T('保存健康报告 PDF', 'บันทึกรายงานสุขภาพ PDF') + (isPro ? '' : ' 👑') + '</button>'
           + '<button id="lunaHrDoc" style="display:block;width:100%;padding:13px;border:1px solid rgba(124,92,191,.3);border-radius:16px;background:transparent;color:#7c5cbf;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;">🩺 ' + T('医生报告 PDF（可给医生看）', 'รายงานสำหรับพบแพทย์ PDF') + (isPro ? '' : ' 👑') + '</button>'
           + '<div style="font-size:11px;line-height:1.7;color:#8b84a0;text-align:center;margin:10px 4px 0;">' + T('PDF 只在你的手机上生成，不会上传。', 'สร้าง PDF บนเครื่องของคุณเท่านั้น ไม่อัปโหลด') + '</div>'
           + histBtn()
@@ -26310,7 +26312,7 @@ window.lunaTtcMk = function(c, ic){
         '<div style="display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 10px;background:#f4effa;">'
         + '<div><div style="font-size:17px;font-weight:700;color:#2d2640;">🌸 ' + T('经期健康报告', 'รายงานสุขภาพรอบเดือน') + '</div><div style="font-size:12px;color:#8b84a0;margin-top:2px;">' + T('根据你自己的记录实时计算', 'คำนวณจากข้อมูลที่คุณบันทึกแบบเรียลไทม์') + '</div></div>'
         + '<button id="lunaHrX" aria-label="close" style="width:34px;height:34px;border-radius:50%;border:none;background:rgba(124,92,191,.12);color:#7c5cbf;font-size:17px;cursor:pointer;">✕</button></div>'
-        + '<div style="flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:4px 16px calc(env(safe-area-inset-bottom,0px) + 22px);">' + body + '</div>';
+        + '<div style="flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:4px 16px calc(env(safe-area-inset-bottom,0px) + ' + (isPro ? 22 : 124) + 'px);">' + body + '</div>';
       document.body.appendChild(m); try{ document.body.style.overflow = 'hidden'; }catch(e){}
       wireCarousel(m);
       var hbt = document.getElementById('lunaHrHistBtn'); if(hbt) hbt.onclick = openHist;
@@ -47152,7 +47154,7 @@ html.lunaScrolling .lunaRowRing::before{animation-play-state:paused}
   }
   function open(){
     try{ if(!X.isActive()){ if(typeof window.showToast === 'function') window.showToast(t().ttcOnly); return; } }catch(e){}
-    if(!pro()){ try{ window._lunaPaySrc = 'ttc_cycle_review'; if(typeof window.showVipPaywall === 'function') window.showVipPaywall(); }catch(e){} return; }
+    if(!pro()){ try{ window._lunaPaySrc = 'ttc_cycle_review'; if(window.LunaAfterPay) window.LunaAfterPay.set(function(){ open(); }); if(typeof window.showVipPaywall === 'function') window.showVipPaywall(); }catch(e){} return; }
     var p = panel(); idx = -1; render();
     p.classList.remove('crOut'); p.classList.remove('crIn'); void p.offsetWidth; p.classList.add('crIn');
     p.style.display = 'block'; p.scrollTop = 0; try{ document.body.style.overflow = 'hidden'; }catch(e){}
@@ -47601,7 +47603,7 @@ html.lunaScrolling .lunaRowRing::before{animation-play-state:paused}
         var a = b.getAttribute('data-a');
         if(a === 'c'){ setCountry(b.getAttribute('data-c')); render(); }
         else if(a === 'add'){ try{ P.track.openVisitForm(null, b.getAttribute('data-d')); }catch(e){} }
-        else if(a === 'vip'){ try{ window._lunaPaySrc = 'preg_anc_calendar'; if(typeof window.showVipPaywall === 'function') window.showVipPaywall(); }catch(e){} }
+        else if(a === 'vip'){ try{ window._lunaPaySrc = 'preg_anc_calendar'; if(window.LunaAfterPay) window.LunaAfterPay.set(function(){ try{ render(); }catch(e){} }); if(typeof window.showVipPaywall === 'function') window.showVipPaywall(); }catch(e){} }
       });
       c.addEventListener('change', function(ev){ var x = ev.target; if(x && x.getAttribute && x.getAttribute('data-k')){ setDone(x.getAttribute('data-k'), x.checked); var lb = x.parentNode; if(lb) lb.classList.toggle('ok', x.checked); } });
     }
@@ -49353,7 +49355,7 @@ window.LunaQRsvg = function(text, px){ var m = window.LunaQR(text), n = m.length
       render(); var p = $('lunaMedPanel'); if(p && last) p.scrollTop = 0;
     });
   }
-  function pay(){ try{ window._lunaPaySrc = 'doc_share_link'; if(typeof window.showVipPaywall === 'function') window.showVipPaywall(); }catch(e){} }
+  function pay(){ try{ window._lunaPaySrc = 'doc_share_link'; if(window.LunaAfterPay) window.LunaAfterPay.set(function(){ try{ render(); }catch(e){} }); if(typeof window.showVipPaywall === 'function') window.showVipPaywall(); }catch(e){} }
   function confirmDo(msg, ok, fn){ if(typeof window._lunaConfirm === 'function') window._lunaConfirm(msg, { okText: ok }, fn); else if(window.confirm(msg)) fn(); }
   function revoke(tok){
     var tx = t();
@@ -49438,6 +49440,115 @@ window.LunaQRsvg = function(text, px){ var m = window.LunaQR(text), n = m.length
 
   window.LunaMed = { open: open, close: close, back: back, render: render, _pure: { snapshot: snapshot, summary: summary, trends: trends } };
   }catch(err){ try{ console.warn('LunaMed', err); }catch(_){} }
+})();
+</script>
+
+<script id="lunaModeTilesJs">
+(function(){
+  try{
+  var LS = window.localStorage, P = window.LunaPreg, X = window.LunaTtc;
+  function $(i){ return document.getElementById(i); }
+  function g(k){ try{ return LS.getItem(k) === '1'; }catch(e){ return false; } }
+  function L(){ try{ if(g('luna_ui_vi')) return 'vi'; if(g('luna_ui_en') || g('luna_ui_id')) return 'en'; return LS.getItem('luna_lang') === 'zh' ? 'zh' : 'th'; }catch(e){ return 'th'; } }
+  function pro(){ try{ return !!(window.isPro && window.isPro()); }catch(e){ return false; } }
+  function toast(m){ try{ if(typeof window.showToast === 'function') window.showToast(m); }catch(e){} }
+  var T = {
+    zh:{ cr:'周期复盘', crS:'备孕模式 · 每个周期的排卵、受孕窗口回顾', ct:'宫缩计时器', ctS:'孕期模式 · 记录宫缩，看是否该去医院', anc:'产检日历', ancS:'孕期模式 · 东南亚各国产检时间表',
+         mTtc:'周期复盘只能在「备孕模式」使用，请先切换到备孕模式', mPreg:'这个功能只能在「孕期模式」使用，请先切换到孕期模式' },
+    en:{ cr:'Cycle review', crS:'TTC mode · ovulation and fertile window per cycle', ct:'Contraction timer', ctS:'Pregnancy mode · time contractions', anc:'Antenatal calendar', ancS:'Pregnancy mode · visit schedule by country',
+         mTtc:'Cycle review works in TTC mode only. Please switch to TTC mode.', mPreg:'This works in pregnancy mode only. Please switch to pregnancy mode.' },
+    th:{ cr:'ทบทวนรอบเดือน', crS:'โหมดวางแผนมีบุตร · วันตกไข่และช่วงเจริญพันธุ์แต่ละรอบ', ct:'จับเวลาการหดตัว', ctS:'โหมดตั้งครรภ์ · บันทึกการหดตัวของมดลูก', anc:'ปฏิทินฝากครรภ์', ancS:'โหมดตั้งครรภ์ · ตารางนัดตรวจครรภ์ตามประเทศ',
+         mTtc:'ใช้ได้เฉพาะในโหมดวางแผนมีบุตร กรุณาสลับโหมดก่อน', mPreg:'ใช้ได้เฉพาะในโหมดตั้งครรภ์ กรุณาสลับโหมดก่อน' },
+    vi:{ cr:'Tổng kết chu kỳ', crS:'Chế độ chuẩn bị mang thai · rụng trứng và cửa sổ thụ thai', ct:'Đo cơn gò', ctS:'Chế độ mang thai · ghi lại cơn gò', anc:'Lịch khám thai', ancS:'Chế độ mang thai · lịch khám theo quốc gia',
+         mTtc:'Chỉ dùng được ở chế độ chuẩn bị mang thai. Hãy chuyển chế độ trước.', mPreg:'Chỉ dùng được ở chế độ mang thai. Hãy chuyển chế độ trước.' }
+  };
+  function t(){ return T[L()] || T.en; }
+  function isTtc(){ try{ return !!(X && X.isActive && X.isActive()); }catch(e){ return false; } }
+  function isPreg(){ try{ return !!(P && P.isActive && P.isActive()); }catch(e){ return false; } }
+  var ITEMS = [
+    { id:'lunaCrTile', ic:'🔍', c:'purple', k:'cr', s:'crS', vip:1, go:function(){ if(!isTtc()){ toast(t().mTtc); return; } try{ window.LunaCycleReview.open(); }catch(e){} } },
+    { id:'lunaCtTile', ic:'⏱', c:'pink', k:'ct', s:'ctS', go:function(){ if(!isPreg()){ toast(t().mPreg); return; } try{ window.LunaContraction.open(); }catch(e){} } },
+    { id:'lunaAncTile', ic:'📅', c:'green', k:'anc', s:'ancS', vip:1, go:function(){ if(!isPreg()){ toast(t().mPreg); return; } try{ P.track.openVisits(); }catch(e){} } }
+  ];
+  function tiles(){
+    try{
+      var anchor = $('lunaMedTile') || $('lunaDailyTile'); if(!anchor || !anchor.parentNode) return;
+      var tx = t(), i, it, e;
+      for(i = 0; i < ITEMS.length; i++){
+        it = ITEMS[i]; e = $(it.id);
+        if(!e){
+          e = document.createElement('div'); e.id = it.id; e.className = 'stat-tile'; e.onclick = (function(f){ return function(){ f.go(); }; })(it);
+          e.innerHTML = '<span class="s-svg-icon" data-c="' + it.c + '" style="width:44px;height:44px;border-radius:14px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:22px;">' + it.ic + '</span><div style="flex:1;min-width:0;"><div style="font-size:15px;font-weight:700;color:var(--stat-fg);"><span data-r="t"></span><span data-r="v" style="display:none;font-size:10px;font-weight:800;color:#fff;border-radius:7px;padding:1px 7px;margin-inline-start:6px;vertical-align:1px;background:linear-gradient(135deg,#f6c76a,#eb9a4a);">VIP</span></div><div style="font-size:12px;color:var(--stat-fg-muted);margin-top:3px;" data-r="s"></div></div><span style="font-size:32px;font-weight:700;color:var(--stat-fg);flex-shrink:0;">›</span>';
+        }
+        if(e.parentNode !== anchor.parentNode || e.nextSibling !== (ITEMS[i + 1] ? $(ITEMS[i + 1].id) : anchor)) anchor.parentNode.insertBefore(e, ITEMS[i + 1] && $(ITEMS[i + 1].id) ? $(ITEMS[i + 1].id) : anchor);
+        var a = e.querySelector('[data-r=t]'), b = e.querySelector('[data-r=s]'), v = e.querySelector('[data-r=v]');
+        if(a.textContent !== tx[it.k]) a.textContent = tx[it.k]; if(b.textContent !== tx[it.s]) b.textContent = tx[it.s];
+        v.style.display = (it.vip && !pro()) ? '' : 'none';
+      }
+    }catch(e){}
+  }
+  tiles(); setInterval(tiles, 2000);
+  window.LunaModeTiles = { tiles: tiles };
+  }catch(err){ try{ console.warn('LunaModeTiles', err); }catch(_){} }
+})();
+</script>
+
+<script id="lunaAfterPayJs">
+(function(){
+  var fn = null, t0 = 0, tm = null;
+  function tick(){
+    try{
+      if(!fn){ clearInterval(tm); tm = null; return; }
+      var open = !!document.getElementById('vipPaywallModal');
+      if(window.isPro && window.isPro()){ var f = fn; fn = null; clearInterval(tm); tm = null; if(!open) setTimeout(function(){ try{ f(); }catch(e){} }, 350); else { fn = f; tm = setInterval(tick, 700); } return; }
+      if(!open && Date.now() - t0 > 4000){ fn = null; clearInterval(tm); tm = null; }   /* 弹窗已关且还不是会员：放弃 */
+    }catch(e){}
+  }
+  window.LunaAfterPay = { set: function(f){ fn = f; t0 = Date.now(); if(tm) clearInterval(tm); tm = setInterval(tick, 700); } };
+})();
+</script>
+
+<script id="lunaDocReplyJs">
+/* 医生在「给医生看」网页上回复 → 写进 userdata/<uid>/docReplies → 这里取回，放进统计页铃铛的通知里（取回后删掉云端那条，避免重复） */
+(function(){
+  try{
+  var LS = window.localStorage, busy = false;
+  function g(k){ try{ return LS.getItem(k) === '1'; }catch(e){ return false; } }
+  function L(){ try{ if(g('luna_ui_vi')) return 'vi'; if(g('luna_ui_en') || g('luna_ui_id')) return 'en'; return LS.getItem('luna_lang') === 'zh' ? 'zh' : 'th'; }catch(e){ return 'th'; } }
+  var TT = { zh:'医生回复了你的就诊资料', en:'A doctor replied to your shared record', th:'แพทย์ตอบกลับข้อมูลที่คุณแชร์', vi:'Bác sĩ đã trả lời hồ sơ bạn chia sẻ' };
+  function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  function uid(){ try{ return LS.getItem('luna_uid') || ''; }catch(e){ return ''; } }
+  function pull(){
+    var u = uid(); if(!u || busy || !window._fb || !window._fb.get) return; busy = true;
+    window._fb.get('userdata/' + u + '/docReplies').then(function(m){
+      busy = false; if(!m || typeof m !== 'object') return;
+      var del = []; try{ del = JSON.parse(LS.getItem('luna_notifs_deleted') || '[]'); }catch(e){}
+      var add = 0, ids = Object.keys(m).sort();
+      ids.forEach(function(id){
+        var r = m[id]; if(!r || !r.text) return;
+        var nid = 'dr_' + id;
+        if(del.indexOf(nid) < 0 && !notifList.some(function(n){ return String(n.id) === nid; })){
+          var who = r.name ? esc(r.name) + '：' : '';
+          notifList.unshift({ id: nid, icon: '🩺', type: 'purple', title: TT[L()] || TT.en, desc: who + esc(String(r.text).slice(0, 500)).replace(/\n/g, '<br>'), time: nowTH() - Math.max(0, Date.now() - (Number(r.ts) || Date.now())), read: false });
+          add++;
+        }
+        try{ var pr = window._fb.remove('userdata/' + u + '/docReplies/' + id); if(pr && pr.catch) pr.catch(function(){}); }catch(e){}
+      });
+      if(add){
+        notifList.sort(function(a, b){ return b.time - a.time; });
+        if(notifList.length > 20) notifList = notifList.slice(0, 20);
+        saveNotifs();
+        var d = document.querySelector('.bell-dot'); if(d) d.style.display = 'block';
+        try{ var md = document.getElementById('notifModal'); if(md && md.classList.contains('open')){ renderNotifs(); notifList.forEach(function(n){ n.read = true; }); saveNotifs(); } }catch(e){}
+        try{ if(typeof window.showToast === 'function') window.showToast('🩺 ' + (TT[L()] || TT.en)); }catch(e){}
+      }
+    }).catch(function(){ busy = false; });
+  }
+  setTimeout(pull, 5000); setInterval(pull, 90000);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) setTimeout(pull, 1200); });
+  try{ var bell = document.getElementById('lunaStatsBell'); document.addEventListener('click', function(e){ var t = e.target; if(t && t.closest && t.closest('#lunaStatsBell')) pull(); }, true); }catch(e){}
+  window.LunaDocReply = { pull: pull };
+  }catch(err){ try{ console.warn('LunaDocReply', err); }catch(_){} }
 })();
 </script>
 

@@ -50348,6 +50348,26 @@ body.theme-aurora #lunaHeroOv,body.theme-moonlotus #lunaHeroOv,body.theme-amber 
 @keyframes lhoPl{from{transform:scale(.3);opacity:1}to{transform:scale(1.4);opacity:0}}
 #lunaHeroOv .lho-pop{position:absolute;z-index:4;pointer-events:none;font-size:13px;font-weight:800;color:var(--ha);background:#fff;border-radius:12px;padding:5px 10px;box-shadow:0 4px 14px rgba(60,30,110,.2);white-space:nowrap;animation:lhoPop 1.15s ease forwards}
 @keyframes lhoPop{0%{opacity:0;transform:translate(-50%,0) scale(.7)}20%{opacity:1;transform:translate(-50%,-10px) scale(1)}100%{opacity:0;transform:translate(-50%,-38px)}}
+
+/* 健康总览 折叠（2026-12-04） */
+#lunaHeroOv .lho-head{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;width:100%;border:1px solid rgba(255,255,255,.5);background:var(--hcta);border-radius:20px;padding:11px 14px;margin:6px 0 8px;font:inherit;color:var(--hfg);text-align:start;box-shadow:0 8px 20px -12px var(--ha);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s}
+#lunaHeroOv .lho-head:active{transform:scale(.985)}
+body.theme-aurora #lunaHeroOv .lho-head,body.theme-moonlotus #lunaHeroOv .lho-head,body.theme-amber #lunaHeroOv .lho-head{border-color:rgba(255,255,255,.14)}
+#lunaHeroOv .lho-hic{flex:0 0 36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;background:linear-gradient(135deg,var(--ha2),var(--ha));box-shadow:0 4px 12px -4px var(--ha);transition:transform .5s cubic-bezier(.3,1.4,.5,1)}
+#lunaHeroOv.lho-open .lho-hic{transform:rotate(-14deg) scale(1.06)}
+#lunaHeroOv .lho-htx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#lunaHeroOv .lho-htx b{font-size:15px;font-weight:700}
+#lunaHeroOv .lho-htx em{font-style:normal;font-size:11.5px;color:var(--hmuted);line-height:1.35}
+#lunaHeroOv .lho-htx .s1,#lunaHeroOv.lho-open .lho-htx .s0{display:none}
+#lunaHeroOv.lho-open .lho-htx .s1{display:block}
+#lunaHeroOv .lho-chev{flex:0 0 28px;height:28px;border-radius:50%;background:var(--hbtnbg);position:relative;transition:transform .45s cubic-bezier(.3,1.3,.5,1)}
+#lunaHeroOv .lho-chev::after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;border-right:2px solid var(--hbtnfg);border-bottom:2px solid var(--hbtnfg);transform:translate(-50%,-70%) rotate(45deg)}
+#lunaHeroOv.lho-open .lho-chev{transform:rotate(180deg)}
+#lunaHeroOv .lho-acc{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s cubic-bezier(.2,.8,.2,1)}
+#lunaHeroOv.lho-open .lho-acc{grid-template-rows:1fr}
+#lunaHeroOv .lho-in{min-height:0;overflow:hidden;opacity:0;transform:translateY(-12px) scale(.97);transform-origin:50% 0;transition:opacity .3s ease,transform .45s cubic-bezier(.3,1.3,.5,1)}
+#lunaHeroOv.lho-open .lho-in{opacity:1;transform:none;transition-delay:.06s}
+#lunaHeroOv .lho-head .lho-rp{position:absolute;border-radius:50%;pointer-events:none}
 </style>
 <script id="lunaHeroOvJs">
 /* ══ 统计页「健康总览」（2026-12-03）：卡通女孩居中，四个角是常用功能，底部是智能健康洞察；
@@ -50566,13 +50586,19 @@ body.theme-aurora #lunaHeroOv,body.theme-moonlotus #lunaHeroOv,body.theme-amber 
     if(!el){ el = document.createElement('div'); el.id = 'lunaHeroOv'; host.insertBefore(el, host.firstChild); bind(el); }
     else if(el.parentNode !== host || host.firstChild !== el) host.insertBefore(el, host.firstChild);
     var html = build(), sig = html + '|' + L();
-    if(force || sig !== lastSig){ el.innerHTML = html; lastSig = sig; }
+    if(force || sig !== lastSig){ el.innerHTML = head() + '<div class="lho-acc"><div class="lho-in">' + html + '</div></div>'; lastSig = sig; el.classList.toggle('lho-open', accOpen()); }
     applyPal(); dots(); requestAnimationFrame(lines);
   }
+  /* 折叠（2026-12-04）：默认收起，点标题栏手风琴展开；记住开/关 */
+  var HD = { zh: ['健康总览', '点开 · 换衣服颜色、点身体记症状', '点这里收起'], th: ['ภาพรวมสุขภาพ', 'แตะเพื่อเปิด · เปลี่ยนสีชุด แตะร่างกายเพื่อบันทึกอาการ', 'แตะเพื่อย่อ'], en: ['Health overview', 'Tap to open · change outfit colors, tap her body to log symptoms', 'Tap to collapse'], vi: ['Tổng quan sức khỏe', 'Chạm để mở · đổi màu trang phục, chạm cơ thể để ghi triệu chứng', 'Chạm để thu gọn'] };
+  function accOpen(){ try{ return LS.getItem('luna_hero_open') === '1'; }catch(e){ return false; } }
+  function head(){ var h = HD[L()] || HD.en; return '<button type="button" class="lho-head" aria-expanded="' + (accOpen() ? 'true' : 'false') + '"><span class="lho-hic">✨</span><span class="lho-htx"><b>' + esc(h[0]) + '</b><em class="s0">' + esc(h[1]) + '</em><em class="s1">' + esc(h[2]) + '</em></span><span class="lho-chev"></span></button>'; }
+  function accToggle(el){ var on = !el.classList.contains('lho-open'); el.classList.toggle('lho-open', on); try{ LS.setItem('luna_hero_open', on ? '1' : '0'); }catch(e){} var hb = el.querySelector('.lho-head'); if(hb) hb.setAttribute('aria-expanded', on ? 'true' : 'false'); buzz(); if(on){ requestAnimationFrame(lines); setTimeout(lines, 260); setTimeout(lines, 560); } }
   function rip(b, e){ try{ var r = b.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, rad = Math.max(r.width, r.height), s = document.createElement('i'); s.className = 'lho-rp'; s.style.width = s.style.height = rad * 2 + 'px'; s.style.left = (x - rad) + 'px'; s.style.top = (y - rad) + 'px'; b.appendChild(s); setTimeout(function(){ try{ b.removeChild(s); }catch(x2){} }, 650); }catch(x){} }
   function bind(el){
-    el.addEventListener('pointerdown', function(e){ var b = e.target.closest && e.target.closest('.lho-btn,.lho-go'); if(b) rip(b, e); });
+    el.addEventListener('pointerdown', function(e){ var b = e.target.closest && e.target.closest('.lho-btn,.lho-go,.lho-head'); if(b) rip(b, e); });
     el.addEventListener('click', function(e){
+      if(e.target.closest && e.target.closest('.lho-head')){ accToggle(el); return; }
       var sw = e.target.closest && e.target.closest('[data-pal]');
       if(sw){ try{ LS.setItem('luna_hero_outfit', sw.getAttribute('data-pal')); }catch(x){} applyPal(); buzz(); toast(t().outfit.replace('{n}', t().pal[pal()])); return; }
       var z = e.target.closest && e.target.closest('.lhoZ');
@@ -50738,6 +50764,330 @@ body.theme-duskmauve .home-set-orb{--lgb1:#f0c3d8;--lgb2:#c79bc9;--lgb3:#9d8fd6}
 @media (prefers-reduced-motion:reduce){.home-set-orb::before{animation:none}}
 </style>
 <script id="lunaGearBJs">(function(){document.addEventListener('pointerdown',function(e){var g=e.target&&e.target.closest&&e.target.closest('.home-set-orb');if(!g)return;g.classList.toggle('lgb-spin')},true)})();</script>
+<style id="lunaCalVCss">
+/* ═══ 日历页新样式（2026-12-04）：像「月/年」里的「月」一样上下滑看月份；
+   顶栏往上滑时收起（只用位移+透明度，日历不跳）；颜色+周期分析做成底部可拖的抽屉 ═══
+   只在 #calPanel.lcv 下生效，不影响别处用到 .cal-day 的小日历 */
+#calPanel.lcv{--lcv-sh:120px;--lcv-top:200px;--lcv-today:rgb(var(--purple-rgb));--lcv-bar:rgba(255,255,255,.78);--lcv-sheet:rgba(255,255,255,.97);--lcv-line:rgba(var(--purple-rgb),.12);--lcv-green:#2fae74;--lcv-pk:#f07fa0}
+body.theme-aurora #calPanel.lcv{--lcv-today:#d2b8ff;--lcv-bar:rgba(42,26,78,.78);--lcv-sheet:rgba(34,20,62,.96);--lcv-line:rgba(215,195,255,.14);--lcv-green:#5fd6a0;--lcv-pk:#ff8fb3}
+body.theme-moonlotus #calPanel.lcv{--lcv-today:#9fd8ff;--lcv-bar:rgba(14,34,58,.8);--lcv-sheet:rgba(14,32,54,.96);--lcv-line:rgba(170,215,255,.14);--lcv-green:#5fd6a0;--lcv-pk:#ff8fb3}
+body.theme-amber #calPanel.lcv{--lcv-today:#ffd38a;--lcv-bar:rgba(44,26,14,.8);--lcv-sheet:rgba(40,24,12,.96);--lcv-line:rgba(255,215,160,.14);--lcv-green:#6fd6a0;--lcv-pk:#ff9cb8}
+/* 顶部：原来的标题栏 + 星期行 + 多选提示条，一起浮在日历上面 */
+#calPanel.lcv #lcvTop{position:absolute;top:0;left:0;right:0;z-index:6;transform:translate3d(0,0,0);transition:transform .55s cubic-bezier(.22,1,.36,1),background-color .35s,box-shadow .35s;will-change:transform}
+#calPanel.lcv #lcvTop.sc{background:var(--lcv-bar);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 8px 20px -16px rgba(0,0,0,.5)}
+#calPanel.lcv #lcvTop.hide{transform:translate3d(0,calc(-1 * var(--lcv-shift,60px)),0)}
+#calPanel.lcv #lcvTop>.lcv-hd{position:relative}
+#calPanel.lcv #lcvTop>.lcv-hd>*:not(.lcv-mm){transition:opacity .3s ease,transform .55s cubic-bezier(.22,1,.36,1)}
+#calPanel.lcv #lcvTop.hide>.lcv-hd>*:not(.lcv-mm){opacity:0;transform:translate3d(0,-8px,0) scale(.96);pointer-events:none}
+#calPanel.lcv .lcv-mm{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:13.5px;font-weight:700;color:var(--cal-fg);opacity:0;transform:translate3d(0,6px,0);transition:opacity .3s ease,transform .55s cubic-bezier(.22,1,.36,1);pointer-events:none}
+#calPanel.lcv #lcvTop.hide .lcv-mm{opacity:1;transform:none}
+#calPanel.lcv #lcvWk{display:grid;grid-template-columns:repeat(7,1fr);padding:2px 16px 9px;border-bottom:1px solid var(--lcv-line);font-size:11px;font-weight:600;color:var(--cal-fg-muted);text-align:center}
+#calPanel.lcv #lcvTop #calRangeBanner{margin:8px 14px 8px!important}
+/* 中间：所有月份上下排开 */
+#calPanel.lcv #calScrollWrap{padding-top:var(--lcv-top)!important;padding-bottom:calc(var(--lcv-sh) + 24px)!important;overscroll-behavior:contain;scrollbar-width:none}
+#calPanel.lcv #calScrollWrap::-webkit-scrollbar{display:none}
+#calPanel.lcv .lcv-card{margin:0!important;padding:0 10px!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;overflow:visible!important}
+#calPanel.lcv .lcv-card>div[style*="font-size:110px"],#calPanel.lcv .lcv-card>div[style*="display:none"]{display:none!important}
+#calPanel.lcv #calSwipeWrap{overflow:visible!important}
+#calPanel.lcv #calSwipeTrack{display:block!important;overflow:visible!important;scroll-snap-type:none!important}
+#calPanel.lcv #calSwipeTrack .cal-swipe-pane{display:block;padding:0 0 10px;border-bottom:1px solid var(--lcv-line)}
+#calPanel.lcv #calSwipeTrack .cal-swipe-pane:last-child{border-bottom:0}
+#calPanel.lcv .lcv-mt{text-align:center;font-family:"Songti SC","Noto Serif SC",Georgia,serif;font-size:16px;font-weight:700;letter-spacing:.06em;color:var(--cal-fg);margin:20px 0 12px}
+#calPanel.lcv #calSwipeTrack .cal-wh{display:none}
+#calPanel.lcv #calSwipeTrack .cal-grid{row-gap:16px;column-gap:4px}
+#calPanel.lcv #calSwipeTrack .cal-day{width:40px;height:40px;aspect-ratio:auto;justify-self:center;font-size:15.5px;position:relative}
+/* 今天：只画一圈，上面写「今天」 */
+#calPanel.lcv #calSwipeTrack .cal-day.cal-today:not(.cal-period):not(.preg-mood){background:transparent!important;background-image:none!important;color:var(--lcv-today)!important;box-shadow:0 0 0 2px var(--lcv-today)!important;font-weight:800}
+#calPanel.lcv #calSwipeTrack .cal-day.cal-today.cal-period{box-shadow:inset 0 0 0 2px rgba(255,255,255,.9),0 3px 10px rgba(240,127,160,.35)!important}
+#calPanel.lcv #calSwipeTrack .cal-day.cal-today:not([data-ttc])::before{content:attr(data-tl);position:absolute;left:50%;top:-15px;transform:translateX(-50%);font-size:9.5px;font-weight:800;line-height:1;color:var(--lcv-today);white-space:nowrap;pointer-events:none}
+/* 易孕期：只把数字变绿；预测经期：粉色空心圈（备孕模式保留它自己的绿色标记） */
+body:not(.ttc-mode):not(.preg-mode) #calPanel.lcv #calSwipeTrack .cal-day.cal-fertile{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--lcv-green)!important;font-weight:800!important}
+body:not(.preg-mode) #calPanel.lcv #calSwipeTrack .cal-day.cal-predicted-period{background:transparent!important;border:0!important;box-shadow:inset 0 0 0 1.5px var(--lcv-pk)!important;color:var(--lcv-pk)!important}
+/* 回到今天（浮在抽屉上方） */
+#calPanel.lcv #calTodayBtn{position:absolute;left:50%;bottom:calc(var(--lcv-sh) + 12px);z-index:5;margin:0;height:32px;padding:0 16px;font-size:12.5px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--purple-light),var(--purple));box-shadow:0 8px 18px -8px rgba(var(--purple-rgb),.7);transform:translate(-50%,8px) scale(.9);opacity:0;pointer-events:none;transition:opacity .25s,transform .35s cubic-bezier(.3,1.4,.5,1),bottom .6s cubic-bezier(.22,1,.36,1)}
+#calPanel.lcv #calTodayBtn.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#calPanel.lcv.lcv-drag #calTodayBtn{transition:opacity .25s,transform .35s}
+/* 底部抽屉 */
+#calPanel.lcv #lcvSheet{position:absolute;left:0;right:0;bottom:0;z-index:7;display:flex;flex-direction:column;height:var(--lcv-sh);background:var(--lcv-sheet);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--cal-surface-border,var(--lcv-line));border-bottom:0;border-radius:26px 26px 0 0;box-shadow:0 -12px 34px -18px rgba(0,0,0,.4);overflow:hidden;transition:height .6s cubic-bezier(.22,1,.36,1)}
+#calPanel.lcv.lcv-drag #lcvSheet{transition:none}
+#calPanel.lcv #lcvGrab{flex:0 0 auto;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#calPanel.lcv .lcv-hdl{width:40px;height:5px;border-radius:5px;background:var(--cal-fg-muted);opacity:.4;margin:9px auto 0;transition:width .25s,opacity .25s}
+#calPanel.lcv.lcv-drag .lcv-hdl,#calPanel.lcv #lcvGrab:active .lcv-hdl{width:54px;opacity:.7}
+#calPanel.lcv #lcvGrab .lcv-leg{display:flex!important;flex-wrap:wrap;justify-content:center;row-gap:7px!important;column-gap:14px!important;margin:0 14px;padding:11px 2px 12px!important;border-bottom:1px solid var(--lcv-line);font-size:11.5px!important}
+#calPanel.lcv #lcvGrab .lcv-leg span[style*="width:14px"]{width:12px!important;height:12px!important}
+#calPanel.lcv .lcv-an{flex:1;min-height:0;display:flex;flex-direction:column;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+#calPanel.lcv #calAnalysisHead{flex:0 0 auto;padding:11px 16px 11px;font-size:17px!important;gap:10px!important;transition:opacity .3s}
+#calPanel.lcv #calAnalysisHead>.s-svg-icon{width:36px!important;height:36px!important}
+#calPanel.lcv #calAnalysisHead .cal-accordion-chevron{margin-inline-start:auto;width:38px!important;height:38px!important;padding:10px;box-sizing:border-box;border-radius:50%;background:rgba(var(--purple-rgb),.1);transform:rotate(180deg);transition:transform .55s cubic-bezier(.22,1,.36,1)!important}
+#calPanel.lcv.lcv-open #calAnalysisHead .cal-accordion-chevron{transform:rotate(0deg)}
+#calPanel.lcv .lcv-sub{display:block;font-size:12px;font-weight:500;color:var(--cal-fg-muted);margin-top:2px;transition:opacity .3s,transform .4s cubic-bezier(.22,1,.36,1)}
+#calPanel.lcv.lcv-open .lcv-sub{opacity:0;transform:translateY(-4px)}
+#calPanel.lcv.lcv-min #calAnalysisHead{opacity:0;pointer-events:none}
+#calPanel.lcv #lcvBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 16px calc(14px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))}
+#calPanel.lcv #lcvBody .cal-accordion-body{display:block!important}
+#calPanel.lcv #lcvBody .cal-accordion-body>div{overflow:visible!important;padding-top:0!important}
+#calPanel.lcv #lcvBody .cal-stat-row{margin-top:0!important;padding:13px 0!important;border-top:1px solid var(--lcv-line)!important}
+#calPanel.lcv #lcvBody>*,#calPanel.lcv #lcvBody .cal-accordion-body>div>*{opacity:0;transform:translateY(10px);transition:opacity .35s ease,transform .5s cubic-bezier(.22,1,.36,1)}
+#calPanel.lcv.lcv-open #lcvBody>*,#calPanel.lcv.lcv-open #lcvBody .cal-accordion-body>div>*{opacity:1;transform:none}
+#calPanel.lcv.lcv-open #lcvBody .cal-accordion-body>div>*:nth-child(2){transition-delay:.05s}
+#calPanel.lcv.lcv-open #lcvBody .cal-accordion-body>div>*:nth-child(3){transition-delay:.09s}
+#calPanel.lcv.lcv-open #lcvBody .cal-accordion-body>div>*:nth-child(4){transition-delay:.13s}
+#calPanel.lcv.lcv-open #lcvBody .cal-accordion-body>div>*:nth-child(n+5){transition-delay:.17s}
+#calPanel.lcv #lcvBody #pregCalTip,#calPanel.lcv #lcvBody .lcv-tip{margin:12px 0 0!important}
+#calPanel.lcv .lcv-leg .lcv-sw-today{background:transparent!important;box-shadow:inset 0 0 0 2px var(--lcv-today)}
+body:not(.ttc-mode):not(.preg-mode) #calPanel.lcv .lcv-leg .lcv-sw-fertile_day{width:auto!important;height:auto!important;background:none!important;border:0!important;color:var(--lcv-green);font-size:11px;font-weight:800;line-height:1}
+body.ttc-mode #calPanel.lcv .lcv-leg .lcv-sw-fertile_day,body.preg-mode #calPanel.lcv .lcv-leg .lcv-sw-fertile_day{font-size:0}
+body:not(.preg-mode) #calPanel.lcv .lcv-leg .lcv-sw-predicted_day{background:transparent!important;border:0!important;box-shadow:inset 0 0 0 1.5px var(--lcv-pk)}
+</style>
+<script id="lunaCalVJs">
+/* 日历页新样式（2026-12-04）。不改原来的逻辑函数，只在外面接一层：
+   · calBuildSwipeTrack → 换成「把很多个月上下排开」，格子还是用原来的 calBuildGridHtml（点日期、多选、备孕/怀孕标记都照旧）
+   · 上下滑到哪个月，就把 calYear/calMonth 设成那个月，顶部月份文字和「回到今天」按钮照原来的 calRender 更新
+   · calGoToday / calPrev / calNext → 改成上下平滑滚动
+   · 颜色说明 + 周期分析 搬进底部抽屉（元素本身和 id 都不变，只是换了位置） */
+(function(){
+  'use strict';
+  var P = null, W = null, TR = null, TOP = null, SH = null, GRAB = null, HEAD = null, BODY = null;
+  var START = -24;          // 往回最多先排 24 个月，滑到最上面再往前补
+  var built = null;         // 已排好的月份列表 [[y,m],...]
+  var visYM = null;         // 现在屏幕上看的是哪个月 [y,m]
+  var labelOnly = false;
+  var origBuild = window.calBuildSwipeTrack;
+
+  function $(id){ return document.getElementById(id); }
+  function nowYM(){ var t = (typeof getTodayTH === 'function') ? getTodayTH() : new Date(); return [t.getFullYear(), t.getMonth()]; }
+  function ymAdd(ym, k){ var d = new Date(ym[0], ym[1] + k, 1); return [d.getFullYear(), d.getMonth()]; }
+  function ymDiff(a, b){ return (a[0] - b[0]) * 12 + (a[1] - b[1]); }
+  function lastYM(){ var t = nowYM(), k = 0; try{ var cy = calYear, cm = calMonth; for(k = 0; k < 12; k++){ calYear = ymAdd(t, k)[0]; calMonth = ymAdd(t, k)[1]; if(!calCanGoNext()) break; } calYear = cy; calMonth = cm; }catch(e){ k = 3; } return ymAdd(t, k); }
+
+  /* 语言：月份标题 */
+  var UI = ['en','id','vi','ja','ko','fr','es','pt','tr','ms','hi','ar','ur','bn','he','uk','ta','fil'];
+  function loc(){ try{ for(var i = 0; i < UI.length; i++) if(localStorage.getItem('luna_ui_' + UI[i]) === '1') return UI[i]; }catch(e){} return (typeof _appLang !== 'undefined' && _appLang === 'zh') ? 'zh' : 'th'; }
+  var CN = ['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+  function title(y, m){
+    var l = loc(), ty = nowYM()[0];
+    if(l === 'zh') return (y !== ty ? y + '年 ' : '') + CN[m];
+    try{
+      var o = { month: 'long' }; if(y !== ty) o.year = 'numeric';
+      return new Intl.DateTimeFormat(l === 'th' ? 'th-TH-u-ca-gregory' : l, o).format(new Date(y, m, 1));
+    }catch(e){ return (m + 1) + '/' + y; }
+  }
+  function todayTxt(){ var e = document.querySelector('#calPanel [data-i18n="cal_today"]'); return (e && e.textContent.trim()) || (loc() === 'zh' ? '今天' : 'Today'); }
+  function weekdays(){ try{ return WEEKDAYS(); }catch(e){ return ['日','一','二','三','四','五','六']; } }
+
+  /* —— 排月份 —— */
+  function monthHtml(y, m, cur){
+    var g = calBuildGridHtml(y, m).replace(/(<div class="cal-day" style="visibility:hidden;"><\/div>)+$/, '');
+    return '<div class="cal-swipe-pane" data-ym="' + y + '-' + m + '"><div class="lcv-mt">' + title(y, m) + '</div><div class="cal-grid"' + (cur ? ' id="calGrid"' : '') + '>' + g + '</div></div>';
+  }
+  function paneOf(ym){ return TR ? TR.querySelector('.cal-swipe-pane[data-ym="' + ym[0] + '-' + ym[1] + '"]') : null; }
+  function padTop(){ return parseFloat(getComputedStyle(W).paddingTop) || 0; }
+  /* 月份在滚动区里的位置（offsetTop 是相对日历盒子的，要加上盒子本身在滚动区里的位置） */
+  function base(){ var sw = $('calSwipeWrap'); return sw ? sw.getBoundingClientRect().top - W.getBoundingClientRect().top + W.scrollTop : 0; }
+  function topOf(p){ return base() + p.offsetTop; }
+  function scrollToYM(ym, smooth){
+    var p = paneOf(ym); if(!p || !W) return;
+    var top = topOf(p) - padTop() - 2;
+    if(smooth && W.scrollTo) W.scrollTo({ top: top, behavior: 'smooth' }); else W.scrollTop = top;
+  }
+  function build(){
+    if(labelOnly) return;
+    TR = $('calSwipeTrack'); if(!TR || !W) return;
+    var want = [calYear, calMonth];
+    var first = ymAdd(nowYM(), START), last = lastYM();
+    if(ymDiff(want, first) < 0) first = [want[0], want[1]];
+    if(ymDiff(want, last) > 0) want = last;
+    /* 记住现在看的位置，重画后摆回去，不跳 */
+    var anchor = visYM ? paneOf(visYM) : null, aOff = anchor ? topOf(anchor) - W.scrollTop : null, aYM = visYM;
+    var h = '', list = [], ym = first;
+    while(ymDiff(ym, last) <= 0){ list.push(ym); h += monthHtml(ym[0], ym[1], ym[0] === want[0] && ym[1] === want[1]); ym = ymAdd(ym, 1); }
+    TR.innerHTML = h; built = list;
+    var tl = todayTxt(); var tc = TR.querySelector('.cal-day.cal-today'); if(tc) tc.setAttribute('data-tl', tl);
+    try{ _calSwipeBusy = false; }catch(e){}
+    if(!W.clientHeight) { visYM = want; return; }          // 日历页还没打开，打开时再摆
+    if(aYM && aYM[0] === want[0] && aYM[1] === want[1] && paneOf(aYM) && aOff != null){
+      W.scrollTop = topOf(paneOf(aYM)) - aOff;               // 只是数据变了：原地不动
+    } else {
+      scrollToYM(want, false);                               // 别处让日历跳到某个月（年视图/月视图点了某个月）
+    }
+    visYM = want;
+  }
+  function prependMore(){
+    if(START <= -120) return;
+    var keep = visYM, p = paneOf(keep), off = p ? topOf(p) - W.scrollTop : 0;
+    START -= 12; build();
+    var p2 = paneOf(keep); if(p2) W.scrollTop = topOf(p2) - off;
+  }
+
+  /* —— 上下滑时：更新当前月、顶栏收起/回来 —— */
+  var lastST = 0, idleT = null, tick = false;
+  function onScroll(){
+    if(tick) return; tick = true;
+    requestAnimationFrame(function(){
+      tick = false; if(!TR || !W.clientHeight) return;
+      var st = W.scrollTop, dy = st - lastST; lastST = st;
+      var line = st + padTop() + 70 - base(), panes = TR.children, cur = null, i;
+      for(i = 0; i < panes.length; i++){ if(panes[i].offsetTop <= line) cur = panes[i]; else break; }
+      if(cur){
+        var a = cur.getAttribute('data-ym').split('-'), ym = [+a[0], +a[1]];
+        if(!visYM || ym[0] !== visYM[0] || ym[1] !== visYM[1]){
+          visYM = ym; calYear = ym[0]; calMonth = ym[1];
+          labelOnly = true; try{ calRender(); }catch(e){} labelOnly = false;
+          var mm = TOP && TOP.querySelector('.lcv-mm'); if(mm) mm.textContent = $('calMonthLabel').textContent;
+        }
+      }
+      var rm = false; try{ rm = !!calRangeMode; }catch(e){}
+      if(!rm && dy > 3 && st > 20) TOP.classList.add('hide'); else if(dy < -6 || rm) TOP.classList.remove('hide');
+      TOP.classList.toggle('sc', st > 4);
+      clearTimeout(idleT); idleT = setTimeout(function(){ TOP.classList.remove('hide'); }, 1200);
+      if(st < 240) prependMore();
+    });
+  }
+
+  /* —— 顶栏高度变化（多选提示条出现/消失）时，补上间距，日历不跳 —— */
+  function layTop(){
+    if(!TOP || !W) return;
+    var h = TOP.offsetHeight, hd = TOP.querySelector('.lcv-hd');
+    P.style.setProperty('--lcv-top', h + 'px');
+    if(hd) TOP.style.setProperty('--lcv-shift', Math.max(0, hd.offsetHeight - 30) + 'px');
+  }
+
+  /* —— 底部抽屉 —— */
+  var H = 0, hMin = 0, hNorm = 0, hOpen = 0, hMax = 0;
+  function safeB(){ var t = document.createElement('div'); t.style.cssText = 'position:fixed;bottom:0;height:var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));visibility:hidden'; document.body.appendChild(t); var v = t.offsetHeight; t.remove(); return v; }
+  function measure(){
+    if(!SH || !P.clientHeight) return false;
+    var sb = safeB();
+    hMin = GRAB.offsetHeight + 2 + sb;
+    hNorm = GRAB.offsetHeight + HEAD.offsetHeight + 4 + sb;
+    hMax = Math.round(P.clientHeight * 0.5);
+    hOpen = Math.min(hNorm + BODY.scrollHeight + 6, Math.round(P.clientHeight * 0.62));
+    return true;
+  }
+  function setH(h, anim){
+    H = Math.round(h);
+    P.classList.toggle('lcv-drag', !anim);
+    P.style.setProperty('--lcv-sh', H + 'px');
+    var open = H > hNorm + 24;
+    P.classList.toggle('lcv-open', open);
+    P.classList.toggle('lcv-min', H < hNorm - 14);
+    HEAD.classList.toggle('expanded', open);
+    var chev = HEAD.querySelector('.cal-accordion-chevron'); if(chev) chev.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  function buzz(){ try{ if(window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Haptics) Capacitor.Plugins.Haptics.impact({ style: 'LIGHT' }); else if(navigator.vibrate) navigator.vibrate(8); }catch(e){} }
+  function toggle(){ if(!measure()) return; buzz(); setH(H > hNorm + 24 ? hNorm : hOpen, true); }
+  function resetSheet(){ if(!measure()) return; setH(hNorm, false); requestAnimationFrame(function(){ P.classList.remove('lcv-drag'); }); }
+
+  var sy = 0, sH = 0, st0 = 0, lastY = 0, lastT = 0, vel = 0, moved = false, pid = null;
+  function gDown(e){ if(!measure()) return; pid = e.pointerId; try{ GRAB.setPointerCapture(pid); }catch(x){} sy = lastY = e.clientY; sH = H; st0 = lastT = performance.now(); vel = 0; moved = false; P.classList.add('lcv-drag'); }
+  function gMove(e){
+    if(pid !== e.pointerId) return;
+    var dy = e.clientY - sy; if(Math.abs(dy) > 4) moved = true;
+    var h = sH - dy, lo = hMin, hi = Math.max(hMax, hOpen);
+    if(h > hi) h = hi + (h - hi) * 0.25; if(h < lo) h = lo - (lo - h) * 0.25;
+    var now = performance.now(); if(now - lastT > 0) vel = 0.7 * vel + 0.3 * ((lastY - e.clientY) / (now - lastT)); lastY = e.clientY; lastT = now;
+    H = h; P.style.setProperty('--lcv-sh', h + 'px'); P.classList.toggle('lcv-open', h > hNorm + 24); P.classList.toggle('lcv-min', h < hNorm - 14);
+  }
+  function gUp(e){
+    if(pid !== e.pointerId) return; pid = null; P.classList.remove('lcv-drag');
+    if(!moved && performance.now() - st0 < 350){ toggle(); return; }
+    var proj = H + vel * 220, pts = [hMin, hNorm, hOpen, Math.max(hMax, hOpen)], best = pts[0];
+    pts.forEach(function(p){ if(Math.abs(p - proj) < Math.abs(best - proj)) best = p; });
+    if(best !== hNorm && Math.abs(best - H) > 30) buzz();
+    setH(best, true);
+  }
+
+  /* —— 搭页面 —— */
+  function setup(){
+    P = $('calPanel'); W = $('calScrollWrap'); TR = $('calSwipeTrack');
+    if(!P || !W || !TR || P.classList.contains('lcv')) return !!(P && P.classList.contains('lcv'));
+    var hd = P.firstElementChild; if(!hd || hd === W) return false;
+    var head = $('calAnalysisHead'), card = TR.closest('#calSwipeWrap') ? $('calSwipeWrap').parentElement : null;
+    var leg = (function(){ var x = P.querySelector('[data-i18n="cal_period_day"]'); while(x && x.parentElement !== W) x = x.parentElement; return x; })();
+    var an = head ? head.parentElement : null;
+    if(!head || !card || !leg || !an) return false;
+    /* 不让旧的「滑了没翻月」监控/补救去动它（现在是上下滑，没有横向翻页了） */
+    TR.__watch = 1;
+    P.classList.add('lcv');
+    /* 顶部 */
+    TOP = document.createElement('div'); TOP.id = 'lcvTop';
+    P.insertBefore(TOP, hd); TOP.appendChild(hd); hd.classList.add('lcv-hd');
+    var mm = document.createElement('b'); mm.className = 'lcv-mm'; hd.appendChild(mm);
+    var wk = document.createElement('div'); wk.id = 'lcvWk'; TOP.appendChild(wk);
+    var rb = $('calRangeBanner'); if(rb) TOP.appendChild(rb);
+    card.classList.add('lcv-card');
+    var tb = $('calTodayBtn'); if(tb) P.appendChild(tb);
+    /* 底部抽屉 */
+    SH = document.createElement('div'); SH.id = 'lcvSheet';
+    GRAB = document.createElement('div'); GRAB.id = 'lcvGrab'; GRAB.innerHTML = '<div class="lcv-hdl"></div>';
+    leg.classList.add('lcv-leg'); GRAB.appendChild(leg); SH.appendChild(GRAB);
+    ['cal_today','cal_fertile_day','cal_predicted_day'].forEach(function(k){ var t = leg.querySelector('[data-i18n="' + k + '"]'); var sw = t && t.previousElementSibling; if(sw) sw.classList.add('lcv-sw-' + k.replace('cal_', '')); });
+    (function(){ var t = leg.querySelector('[data-i18n="cal_fertile_day"]'), sw = t && t.previousElementSibling; if(sw) sw.textContent = '12'; })();
+    an.classList.add('lcv-an'); SH.appendChild(an);
+    HEAD = head;
+    head.removeAttribute('onclick'); head.onclick = null;
+    var ttl = head.querySelector('[data-i18n="cycle_analysis"]');
+    if(ttl && !head.querySelector('.lcv-sub')){ var wrap = document.createElement('span'); wrap.style.cssText = 'display:flex;flex-direction:column;min-width:0'; ttl.parentNode.insertBefore(wrap, ttl); wrap.appendChild(ttl); var sub = document.createElement('span'); sub.className = 'lcv-sub'; wrap.appendChild(sub); }
+    var chev = null; for(var ci = head.children.length - 1; ci >= 0; ci--){ if(head.children[ci].tagName.toLowerCase() === 'svg'){ chev = head.children[ci]; break; } } if(chev) chev.classList.add('cal-accordion-chevron');
+    head.addEventListener('click', function(e){ e.stopPropagation(); toggle(); });
+    BODY = document.createElement('div'); BODY.id = 'lcvBody';
+    while(head.nextSibling) BODY.appendChild(head.nextSibling);
+    an.appendChild(BODY);
+    var ab = $('calAnalysisBody'); if(ab) ab.classList.add('expanded');
+    /* 提示文字放到抽屉最下面 */
+    var pt = $('pregCalTip'); if(pt) BODY.appendChild(pt);
+    var gt = P.querySelector('[data-i18n="cal_tip"]'); gt = gt && gt.parentElement; if(gt && gt.parentElement === W){ gt.classList.add('lcv-tip'); BODY.appendChild(gt); }
+    P.appendChild(SH);
+    GRAB.addEventListener('pointerdown', gDown); GRAB.addEventListener('pointermove', gMove);
+    GRAB.addEventListener('pointerup', gUp); GRAB.addEventListener('pointercancel', gUp);
+    W.addEventListener('scroll', onScroll, { passive: true });
+    try{ if(window.ResizeObserver) new ResizeObserver(function(){ layTop(); }).observe(TOP); }catch(e){}
+    window.addEventListener('resize', function(){ if(P.style.display === 'none') return; layTop(); var o = P.classList.contains('lcv-open'), m = P.classList.contains('lcv-min'); if(measure()) setH(o ? hOpen : (m ? hMin : hNorm), false); });
+    return true;
+  }
+  function fillWeek(){ var wk = $('lcvWk'); if(wk) wk.innerHTML = weekdays().map(function(w){ return '<span>' + w + '</span>'; }).join(''); }
+  function fillSub(){
+    var sub = HEAD && HEAD.querySelector('.lcv-sub'); if(!sub) return;
+    var lab = document.querySelector('#lcvBody [data-i18n="next_period_label"]'), v = $('calNextPeriod');
+    var t = (v && v.textContent.trim()) || '';
+    sub.textContent = (t && t !== '--' && lab) ? lab.textContent.trim() + ' · ' + t : '';
+    sub.style.display = sub.textContent ? '' : 'none';
+  }
+
+  /* —— 打开日历页时 —— */
+  function onOpen(){
+    if(!setup()) return;
+    fillWeek(); fillSub();
+    var ab = $('calAnalysisBody'); if(ab) ab.classList.add('expanded');
+    TOP.classList.remove('hide', 'sc');
+    layTop();
+    visYM = null; build();
+    requestAnimationFrame(function(){ layTop(); scrollToYM([calYear, calMonth], false); lastST = W.scrollTop; resetSheet(); fillSub(); });
+  }
+
+  /* —— 接上原来的函数 —— */
+  function install(){
+    if(typeof window.calBuildSwipeTrack !== 'function' || typeof window.calBuildGridHtml !== 'function' || typeof window.showCalendar !== 'function') return false;
+    if(window.calBuildSwipeTrack.__lcv) return true;
+    var nb = function(){ if(!P || !P.classList.contains('lcv')){ if(!setup()) return origBuild.apply(this, arguments); } build(); };
+    nb.__lcv = 1; window.calBuildSwipeTrack = nb;
+    var so = window.showCalendar;
+    var ns = function(){ var r = so.apply(this, arguments); try{ onOpen(); }catch(e){} return r; };
+    ns.__lcv = 1; window.showCalendar = ns;
+    var go = function(){ var t = nowYM(); if(!paneOf(t)){ calYear = t[0]; calMonth = t[1]; visYM = null; build(); } scrollToYM(t, true); };
+    go.__fast = true; go.__lcv = 1; window.calGoToday = go;
+    window.calPrev = function(){ if(visYM) scrollToYM(ymAdd(visYM, -1), true); };
+    window.calNext = function(){ if(visYM && ymDiff(ymAdd(visYM, 1), lastYM()) <= 0) scrollToYM(ymAdd(visYM, 1), true); };
+    window.toggleCalAnalysis = function(){ if(P && P.classList.contains('lcv')) toggle(); };
+    /* 周期分析的数字更新后，收起时那一句「下次经期 …」也跟着变 */
+    var us = window.calUpdateStats;
+    if(typeof us === 'function' && !us.__lcv){ var nu = function(){ var r = us.apply(this, arguments); try{ fillSub(); }catch(e){} return r; }; nu.__lcv = 1; window.calUpdateStats = nu; }
+    setup();
+    return true;
+  }
+  if(!install()){ var n = 0, iv = setInterval(function(){ if(install() || ++n > 40) clearInterval(iv); }, 250); }
+})();
+</script>
 <script id="lunaSpriteModule">
 /* Luna 小精灵：6个造型，点它换造型；AI聊天页：打开时从下方飞到右上角，AI回复时飞到气泡旁思考。
    window.LunaSprite.create(host, getHome) 可复用到其他页面（如记录页）。 */

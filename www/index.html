@@ -50768,12 +50768,12 @@ body.theme-duskmauve .home-set-orb{--lgb1:#f0c3d8;--lgb2:#c79bc9;--lgb3:#9d8fd6}
 /* ═══ 日历页新样式（2026-12-04）：像「月/年」里的「月」一样上下滑看月份；
    顶栏往上滑时收起（只用位移+透明度，日历不跳）；颜色+周期分析做成底部可拖的抽屉 ═══
    只在 #calPanel.lcv 下生效，不影响别处用到 .cal-day 的小日历 */
-#calPanel.lcv{--lcv-sh:120px;--lcv-top:200px;--lcv-today:rgb(var(--purple-rgb));--lcv-bar:rgba(255,255,255,.78);--lcv-sheet:rgba(255,255,255,.97);--lcv-line:rgba(var(--purple-rgb),.12);--lcv-green:#2fae74;--lcv-pk:#f07fa0}
-body.theme-aurora #calPanel.lcv{--lcv-today:#d2b8ff;--lcv-bar:rgba(42,26,78,.78);--lcv-sheet:rgba(34,20,62,.96);--lcv-line:rgba(215,195,255,.14);--lcv-green:#5fd6a0;--lcv-pk:#ff8fb3}
-body.theme-moonlotus #calPanel.lcv{--lcv-today:#9fd8ff;--lcv-bar:rgba(14,34,58,.8);--lcv-sheet:rgba(14,32,54,.96);--lcv-line:rgba(170,215,255,.14);--lcv-green:#5fd6a0;--lcv-pk:#ff8fb3}
-body.theme-amber #calPanel.lcv{--lcv-today:#ffd38a;--lcv-bar:rgba(44,26,14,.8);--lcv-sheet:rgba(40,24,12,.96);--lcv-line:rgba(255,215,160,.14);--lcv-green:#6fd6a0;--lcv-pk:#ff9cb8}
+#calPanel.lcv{--lcv-sh:120px;--lcv-top:200px;--lcv-today:rgb(var(--purple-rgb));--lcv-bar:rgba(255,253,251,.97);--lcv-sheet:rgba(255,255,255,.97);--lcv-line:rgba(var(--purple-rgb),.12);--lcv-green:#2fae74;--lcv-pk:#f07fa0}
+body.theme-aurora #calPanel.lcv{--lcv-today:#d2b8ff;--lcv-bar:rgba(40,24,74,.97);--lcv-sheet:rgba(34,20,62,.96);--lcv-line:rgba(215,195,255,.14);--lcv-green:#5fd6a0;--lcv-pk:#ff8fb3}
+body.theme-moonlotus #calPanel.lcv{--lcv-today:#9fd8ff;--lcv-bar:rgba(14,34,58,.97);--lcv-sheet:rgba(14,32,54,.96);--lcv-line:rgba(170,215,255,.14);--lcv-green:#5fd6a0;--lcv-pk:#ff8fb3}
+body.theme-amber #calPanel.lcv{--lcv-today:#ffd38a;--lcv-bar:rgba(44,26,14,.97);--lcv-sheet:rgba(40,24,12,.96);--lcv-line:rgba(255,215,160,.14);--lcv-green:#6fd6a0;--lcv-pk:#ff9cb8}
 /* 顶部：原来的标题栏 + 星期行 + 多选提示条，一起浮在日历上面 */
-#calPanel.lcv #lcvTop{position:absolute;top:0;left:0;right:0;z-index:6;transform:translate3d(0,0,0);transition:transform .55s cubic-bezier(.22,1,.36,1),background-color .35s,box-shadow .35s;will-change:transform}
+#calPanel.lcv #lcvTop{position:absolute;top:0;left:0;right:0;z-index:6;transform:translate3d(0,0,0);transition:transform .55s cubic-bezier(.22,1,.36,1),background-color .2s,box-shadow .2s}
 #calPanel.lcv #lcvTop.sc{background:var(--lcv-bar);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 8px 20px -16px rgba(0,0,0,.5)}
 #calPanel.lcv #lcvTop.hide{transform:translate3d(0,calc(-1 * var(--lcv-shift,60px)),0)}
 #calPanel.lcv #lcvTop>.lcv-hd{position:relative!important;top:auto!important;background:transparent!important}
@@ -50946,11 +50946,13 @@ body:not(.preg-mode) #calPanel.lcv .lcv-leg .lcv-sw-predicted_day{background:tra
   }
 
   /* —— 顶栏高度变化（多选提示条出现/消失）时，补上间距，日历不跳 —— */
+  function safeT(){ var t = document.createElement('div'); t.style.cssText = 'position:fixed;top:0;height:var(--safe-area-inset-top, env(safe-area-inset-top, 0px));visibility:hidden'; document.body.appendChild(t); var v = t.offsetHeight; t.remove(); return v; }
   function layTop(){
     if(!TOP || !W) return;
     var h = TOP.offsetHeight, hd = TOP.querySelector('.lcv-hd');
     P.style.setProperty('--lcv-top', h + 'px');
-    if(hd) TOP.style.setProperty('--lcv-shift', Math.max(0, hd.offsetHeight - 30) + 'px');
+    if(hd){ var stp = safeT(); if((parseFloat(getComputedStyle(hd).paddingTop) || 0) < stp + 16) hd.style.setProperty('padding-top', (stp + 16) + 'px', 'important'); }   /* 顶栏至少离开刘海 16px */
+    if(hd) TOP.style.setProperty('--lcv-shift', Math.max(0, hd.offsetHeight - safeT() - 34) + 'px');   /* 收起后留出刘海/状态栏的高度，小月份字不会钻到刘海里 */
   }
 
   /* —— 底部抽屉 —— */
@@ -51095,6 +51097,10 @@ body:not(.preg-mode) #calPanel.lcv .lcv-leg .lcv-sw-predicted_day{background:tra
   if(!install()){ var n = 0, iv = setInterval(function(){ if(install() || ++n > 40) clearInterval(iv); }, 250); }
 })();
 </script>
+<style id="lunaMvBackDarkCss">/* 月/年视图「返回今天」：深色主题里底是半透明、字是紫色→看不清；改成和日历页「回到今天」一样的实心紫+白字（2026-12-05） */
+body.theme-aurora #lunaMvBack,body.theme-moonlotus #lunaMvBack,body.theme-amber #lunaMvBack{background:linear-gradient(135deg,#a77cf0,#7c4fd6)!important;color:#fff!important;box-shadow:0 8px 20px -8px rgba(124,79,214,.8)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body.theme-aurora #lunaMvBack *,body.theme-moonlotus #lunaMvBack *,body.theme-amber #lunaMvBack *{color:#fff!important;stroke:#fff}
+</style>
 <script id="lunaSpriteModule">
 /* Luna 小精灵：6个造型，点它换造型；AI聊天页：打开时从下方飞到右上角，AI回复时飞到气泡旁思考。
    window.LunaSprite.create(host, getHome) 可复用到其他页面（如记录页）。 */

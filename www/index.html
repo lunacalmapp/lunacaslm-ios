@@ -8346,7 +8346,7 @@ try{ window._fb.getRecent = async function(p, n){ const s = await get(query(ref(
         const featBodySize  = isTh ? '16.5px' : '15.5px';
         // 跟"我的"页正式订阅弹窗（showVipPaywall）里的功能清单文案保持完全一致，之后哪边改了
         // 功能清单，记得两边一起改，避免两处文案对不上——这里只多加了两条游戏清单
-        const vipFeaturesHTML = `
+        const vipFeaturesHTML = window.lunaVipListHTML ? window.lunaVipListHTML(isTh) : `
           ✅ ${isTh?'แชทกับ Luna ผู้ช่วยน้อย (50 แต้มจันทร์/เดือน)':'Luna 小助手聊天（每月50点）'}<br>
           ✅ ${isTh?'วิเคราะห์สุขภาพเชิงลึกด้วย AI':'AI 深度健康分析'}<br>
           ✅ ${isTh?'แชร์สถานะกับคู่ของคุณ (ลิงก์เดียว ไม่ต้องลงแอป)':'和伴侣分享状态（发链接，TA 不用装 App）'}<br>
@@ -9584,7 +9584,7 @@ window.setLang = setLang;
     m.style.cssText = `position:fixed;inset:0;z-index:9998;background:rgba(44,36,64,0.45);
       backdrop-filter:blur(5px);display:flex;align-items:flex-end;justify-content:center;`;
 
-    const vipFeaturesHTML = `
+    const vipFeaturesHTML = window.lunaVipListHTML ? window.lunaVipListHTML(isTh) : `
           ✅ ${isTh?'แชทกับ Luna ผู้ช่วยน้อย (50 แต้มจันทร์/เดือน)':'Luna 小助手聊天（每月50点）'}<br>
           ✅ ${isTh?'วิเคราะห์สุขภาพเชิงลึกด้วย AI':'AI 深度健康分析'}<br>
           ✅ ${isTh?'แชร์สถานะกับคู่ของคุณ (ลิงก์เดียว ไม่ต้องลงแอป)':'和伴侣分享状态（发链接，TA 不用装 App）'}<br>
@@ -9877,7 +9877,7 @@ window.setLang = setLang;
         // 🐛 之前用的参数名 packageToPurchase 是错的，真正插件认的参数名是 aPackage
         const result = await Purchases.purchasePackage({ aPackage: pkg });
         var _okBuy = _rcApplyCustomerInfo(result && result.customerInfo, isTh);
-        if(_okBuy){ try{ var _ps='other'; try{ _ps = sessionStorage.getItem('luna_pay_src') || 'other'; }catch(e){} if(typeof window.trackEvent==='function') window.trackEvent('subscribe_success', { src: _ps }); }catch(e){} }
+        if(_okBuy){ try{ if(window.LunaHaptic) window.LunaHaptic.medium(); }catch(e){} try{ var _ps='other'; try{ _ps = sessionStorage.getItem('luna_pay_src') || 'other'; }catch(e){} if(typeof window.trackEvent==='function') window.trackEvent('subscribe_success', { src: _ps }); }catch(e){} }
       } catch (err) {
         if (err && (err.userCancelled || err.code === 'PURCHASE_CANCELLED_ERROR' || err.code === '1')) return; // 用户自己点了取消，不弹错误提示
         console.log('IAP purchase error:', err);
@@ -23357,15 +23357,24 @@ window.setLang = setLang;
   // 也不会跟拖拽关闭的动画冲突（拖拽结束后会传 skipAnim=true，只做收尾清理，不重复播放）
   function animateModalClose(overlay, card, onDone, skipAnim) {
     if (!overlay || !card || skipAnim) { if (onDone) onDone(); return; }
-    card.style.transition = 'transform .22s ease';
-    overlay.style.transition = 'opacity .22s ease';
-    card.style.transform = 'translateY(' + card.offsetHeight + 'px)';
-    overlay.style.opacity = '0';
+    if (overlay._lclosing) return; overlay._lclosing = 1;
+    try{ if(window.LunaHaptic) window.LunaHaptic.light(); }catch(e){}
+    /* 抽屉式收起（2026-12-05）：卡片慢慢往下滑出屏幕，背景同步变淡，✕ 和顶部条先淡出 */
+    var D = 520, H = card.offsetHeight || window.innerHeight, bars = [];
+    try{ bars = [].slice.call(overlay.querySelectorAll('.luna-fs-bar,.luna-fs-x')); bars.forEach(function(e){ e.style.transition = 'opacity .16s ease'; e.style.opacity = '0'; }); }catch(e){}
+    card.style.transition = 'transform ' + D + 'ms cubic-bezier(.45,.05,.2,1)';
+    overlay.style.transition = 'background-color ' + D + 'ms ease, -webkit-backdrop-filter ' + D + 'ms ease, backdrop-filter ' + D + 'ms ease';
+    overlay.style.setProperty('background-color', 'transparent', 'important');
+    overlay.style.setProperty('-webkit-backdrop-filter', 'none', 'important'); overlay.style.setProperty('backdrop-filter', 'none', 'important');
+    void card.offsetHeight;
+    card.style.transform = 'translateY(' + (H + 40) + 'px)';
     setTimeout(function(){
       card.style.transition = ''; card.style.transform = '';
-      overlay.style.transition = ''; overlay.style.opacity = '';
+      overlay.style.transition = ''; overlay.style.removeProperty('background-color'); overlay.style.removeProperty('-webkit-backdrop-filter'); overlay.style.removeProperty('backdrop-filter'); overlay.style.opacity = '';
+      bars.forEach(function(e){ e.style.transition = ''; e.style.opacity = ''; });
+      overlay._lclosing = 0;
       if (onDone) onDone();
-    }, 220);
+    }, D + 30);
   }
   window.animateModalClose = animateModalClose;
 
@@ -35448,7 +35457,7 @@ body.lpg-ai-open,html:has(body.lpg-ai-open){overflow:hidden !important;overscrol
     var st = document.createElement('style');
     st.textContent = '@keyframes lunaSubIn{from{opacity:0;transform:translate3d(28px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}'
       + '@keyframes lunaSubOut{from{opacity:1;transform:translate3d(0,0,0)}to{opacity:0;transform:translate3d(18px,0,0)}}'
-      + '.lunaSubIn{animation:lunaSubIn .34s cubic-bezier(.32,.72,0,1)!important}'
+      + '.lunaSubIn{animation:lunaSubIn .34s cubic-bezier(.45,.05,.2,1)!important}'
       + '.lunaSubOut{animation:lunaSubOut .2s ease forwards!important;pointer-events:none}'
       + '@media (prefers-reduced-motion:reduce){.lunaSubIn,.lunaSubOut{animation:none!important}}';
     document.head.appendChild(st);
@@ -39920,6 +39929,48 @@ body.preg-mode .preg-trk-row{flex-direction:column !important;gap:12px !importan
   };
 })();
 </script>
+<script id="lunaVipList">
+/* 会员清单（2026-12-05）：和免费清单同样的 4 组小卡片、同样 13 条（4+4+3+2），每条带一句有分量的说明。
+   window.lunaVipListHTML(isTh) 返回 HTML，付费页和试用介绍页共用；英/越文走翻译表，其它语言回退英文。 */
+(function(){
+  var D=[["📊","#e6f0ff",["报告与统计","รายงานและสถิติ"],[
+    ["📋",["完整健康报告","รายงานสุขภาพฉบับเต็ม"],["全部评估项，一份报告看清身体状态","ครบทุกหัวข้อประเมิน อ่านรายงานเดียวเข้าใจร่างกาย"]],
+    ["📈",["完整统计图表","สถิติครบถ้วนแบบเต็ม"],["周期、症状、情绪趋势一目了然","เห็นแนวโน้มรอบเดือน อาการ และอารมณ์ชัดเจน"]],
+    ["🗓️",["120 天历史记录","ประวัติย้อนหลัง 120 วัน"],["免费版 31 天，会员可回看 120 天","ฟรีดูได้ 31 วัน สมาชิกย้อนดูได้ 120 วัน"]],
+    ["🩺",["医生报告 PDF","รายงานแพทย์ PDF"],["含就诊提问建议，看诊时直接出示","มีคำถามที่ควรถามหมอ เปิดให้หมอดูได้ทันที"]]]],
+   ["💞","#ffe8ef",["分享与专属","แชร์และสิทธิพิเศษ"],[
+    ["💌",["和伴侣分享状态","แชร์สถานะกับคู่ของคุณ"],["发一条链接，TA 不用装 App","ส่งลิงก์เดียว อีกฝ่ายไม่ต้องลงแอป"]],
+    ["🎨",["全部 VIP 专属主题色","ธีมสีพิเศษเฉพาะ VIP ทั้งหมด"],["解锁所有高级配色","ปลดล็อกทุกสีพรีเมียม"]],
+    ["🏠",["Lumi 另外 2 个专属房间","ห้อง Lumi พิเศษอีก 2 ห้อง"],["房间增至 6 个","รวมเป็น 6 ห้อง"]],
+    ["👑",["正版会员专属徽章","ป้ายสมาชิกพรีเมียม"],["一眼看出你是会员","แสดงสถานะสมาชิกพรีเมียม"]]]],
+   ["🌙","#efe8fb",["Luna 智能","Luna อัจฉริยะ"],[
+    ["💬",["Luna 小助手聊天","แชทกับ Luna ผู้ช่วยน้อย"],["每月 50 点，随时聊身体的事","50 แต้มจันทร์ต่อเดือน คุยเรื่องร่างกายได้ทุกเมื่อ"]],
+    ["✨",["AI 深度健康分析","วิเคราะห์สุขภาพเชิงลึกด้วย AI"],["读懂你的周期变化","เข้าใจการเปลี่ยนแปลงของรอบเดือนของคุณ"]],
+    ["🔍",["身体规律洞察","วิเคราะห์รูปแบบร่างกาย"],["症状高发期、情绪规律、半年趋势","ช่วงอาการเด่น รูปแบบอารมณ์ แนวโน้ม 6 เดือน"]]]],
+   ["🌱","#e8f6ee",["备孕与孕期","วางแผนตั้งครรภ์และตั้งครรภ์"],[
+    ["🌡️",["备孕周期回顾 + 体温曲线","สรุปรอบเดือน + กราฟอุณหภูมิ"],["回看每个周期的排卵与易孕期","ทบทวนวันไข่ตกและช่วงเจริญพันธุ์ของแต่ละรอบ"]],
+    ["⚖️",["孕期体重变化曲线","กราฟน้ำหนักระหว่างตั้งครรภ์"],["每周体重走势一图看清","เห็นแนวโน้มน้ำหนักรายสัปดาห์ในกราฟเดียว"]]]]],
+  FOOT=["以上全部功能，开通会员即可使用 👑","ใช้ได้ทุกฟีเจอร์ข้างต้นเมื่อเป็นสมาชิก 👑"];
+  function esc(s){ return String(s).replace(/[&<>]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }); }
+  window.lunaVipListHTML=function(isTh){
+    var i=isTh?1:0, h='';
+    for(var a=0;a<D.length;a++){
+      var g=D[a];
+      h+='<div class="lfl-g" style="background:rgba(255,255,255,.85);border-radius:14px;margin:0 0 8px;line-height:1.4;overflow:hidden;">'
+        +'<div role="button" tabindex="0" onclick="window.lunaFreeAcc(this)" style="display:flex;align-items:center;gap:7px;font-weight:700;color:#3d3556;padding:10px 11px;cursor:pointer;-webkit-tap-highlight-color:transparent;"><span style="width:24px;height:24px;border-radius:8px;background:'+g[1]+';display:inline-flex;align-items:center;justify-content:center;font-size:14px;flex:none;">'+g[0]+'</span><span style="flex:1;">'+esc(g[2][i])+'</span><span class="lfl-ar" style="color:#a79fc0;font-size:0.8em;transition:transform .2s;display:inline-block;">▾</span></div>'
+        +'<div class="lfl-bd" style="display:none;padding:0 11px 6px;">';
+      for(var b=0;b<g[3].length;b++){
+        var it=g[3][b];
+        h+='<div style="display:flex;gap:8px;padding:5px 0;'+(b?'border-top:1px dashed #ece6f6;':'')+'"><span style="flex:none;">'+it[0]+'</span><div><div style="font-weight:700;color:#5a3f98;">'+esc(it[1][i])+'</div><div style="color:#8b84a0;font-size:0.84em;margin-top:1px;">'+esc(it[2][i])+'</div></div></div>';
+      }
+      h+='</div></div>';
+    }
+    h+='<div style="margin-top:6px;text-align:center;color:#8a6bb8;font-size:0.9em;line-height:1.6;">'+esc(FOOT[i])+'</div>';
+    return h;
+  };
+})();
+</script>
+<script id="lunaVipListTr">(function(){try{var E={"报告与统计":"Reports & stats","完整健康报告":"Full health report","全部评估项，一份报告看清身体状态":"Every assessment in one report, so you see the whole picture","完整统计图表":"Full statistics charts","周期、症状、情绪趋势一目了然":"Cycle, symptom and mood trends at a glance","120 天历史记录":"120 days of history","免费版 31 天，会员可回看 120 天":"31 days on free, look back 120 days as a member","医生报告 PDF":"Doctor report PDF","含就诊提问建议，看诊时直接出示":"Includes suggested questions, ready to show at your visit","分享与专属":"Sharing & perks","和伴侣分享状态":"Share your day with your partner","发一条链接，TA 不用装 App":"Send one link, they don't need the app","全部 VIP 专属主题色":"All VIP-only theme colors","解锁所有高级配色":"Unlock every premium color","Lumi 另外 2 个专属房间":"2 more exclusive Lumi rooms","房间增至 6 个":"6 rooms in total","正版会员专属徽章":"Official member badge","一眼看出你是会员":"Show you're a member at a glance","Luna 智能":"Luna smart","Luna 小助手聊天":"Chat with Luna","每月 50 点，随时聊身体的事":"50 points a month, ask about your body anytime","AI 深度健康分析":"AI deep health analysis","读懂你的周期变化":"Understand your cycle changes","身体规律洞察":"Body pattern insights","症状高发期、情绪规律、半年趋势":"Symptom peaks, mood patterns, 6-month trends","备孕与孕期":"Trying to conceive & pregnancy","备孕周期回顾 + 体温曲线":"Cycle review + temperature chart","回看每个周期的排卵与易孕期":"Look back at ovulation and fertile window of each cycle","孕期体重变化曲线":"Pregnancy weight chart","每周体重走势一图看清":"Weekly weight trend on one chart","以上全部功能，开通会员即可使用 👑":"All of the above is yours once you join 👑"},V={"报告与统计":"Báo cáo & thống kê","完整健康报告":"Báo cáo sức khỏe đầy đủ","全部评估项，一份报告看清身体状态":"Mọi mục đánh giá trong một báo cáo, nhìn rõ tình trạng cơ thể","完整统计图表":"Biểu đồ thống kê đầy đủ","周期、症状、情绪趋势一目了然":"Xu hướng chu kỳ, triệu chứng, cảm xúc nhìn là hiểu","120 天历史记录":"Lịch sử 120 ngày","免费版 31 天，会员可回看 120 天":"Miễn phí xem 31 ngày, hội viên xem lại 120 ngày","医生报告 PDF":"Báo cáo bác sĩ PDF","含就诊提问建议，看诊时直接出示":"Kèm gợi ý câu hỏi, đưa bác sĩ xem ngay khi khám","分享与专属":"Chia sẻ & đặc quyền","和伴侣分享状态":"Chia sẻ trạng thái với bạn đời","发一条链接，TA 不用装 App":"Gửi một liên kết, họ không cần cài app","全部 VIP 专属主题色":"Toàn bộ màu giao diện VIP","解锁所有高级配色":"Mở khóa mọi màu cao cấp","Lumi 另外 2 个专属房间":"Thêm 2 phòng Lumi độc quyền","房间增至 6 个":"Tổng cộng 6 phòng","正版会员专属徽章":"Huy hiệu hội viên chính thức","一眼看出你是会员":"Nhìn là biết bạn là hội viên","Luna 智能":"Luna thông minh","Luna 小助手聊天":"Trò chuyện với Luna","每月 50 点，随时聊身体的事":"50 điểm mỗi tháng, hỏi về cơ thể bất cứ lúc nào","AI 深度健康分析":"Phân tích sức khỏe sâu bằng AI","读懂你的周期变化":"Hiểu những thay đổi trong chu kỳ của bạn","身体规律洞察":"Phân tích quy luật cơ thể","症状高发期、情绪规律、半年趋势":"Giai đoạn triệu chứng, quy luật cảm xúc, xu hướng 6 tháng","备孕与孕期":"Chuẩn bị mang thai & thai kỳ","备孕周期回顾 + 体温曲线":"Tổng kết chu kỳ + biểu đồ nhiệt độ","回看每个周期的排卵与易孕期":"Xem lại ngày rụng trứng và cửa sổ thụ thai mỗi chu kỳ","孕期体重变化曲线":"Biểu đồ cân nặng thai kỳ","每周体重走势一图看清":"Xu hướng cân nặng hằng tuần trên một biểu đồ","以上全部功能，开通会员即可使用 👑":"Mở hội viên là dùng được toàn bộ tính năng trên 👑"},k;window.LUNA_EN=window.LUNA_EN||{};window.LUNA_VI=window.LUNA_VI||{};for(k in E){ if(!(k in window.LUNA_EN)) window.LUNA_EN[k]=E[k]; }for(k in V){ if(!(k in window.LUNA_VI)) window.LUNA_VI[k]=V[k]; }}catch(e){}})();</script>
 <script id="lunaExpireTr">(function(){try{var E={"记录数据已全部保留，续费后会员功能会重新开启 🌸": "Your records are all kept. Membership features come back once you renew 🌸", "续费后会员功能会重新开启": "Membership features come back once you renew", "续费后保存功能将重新开启": "Saving will turn back on once you renew", "你的记录数据已全部保留 🌸": "Your records are all kept 🌸", "查看续费方案": "See renewal plans", "稍后再说": "Maybe later"},V={"记录数据已全部保留，续费后会员功能会重新开启 🌸": "Dữ liệu ghi chép vẫn được giữ nguyên. Tính năng hội viên sẽ mở lại khi bạn gia hạn 🌸", "续费后会员功能会重新开启": "Tính năng hội viên sẽ mở lại khi bạn gia hạn", "续费后保存功能将重新开启": "Tính năng lưu sẽ mở lại khi bạn gia hạn", "你的记录数据已全部保留 🌸": "Dữ liệu ghi chép của bạn vẫn được giữ nguyên 🌸", "查看续费方案": "Xem gói gia hạn", "稍后再说": "Để sau"},k;window.LUNA_EN=window.LUNA_EN||{};window.LUNA_VI=window.LUNA_VI||{};for(k in E){ if(!(k in window.LUNA_EN)) window.LUNA_EN[k]=E[k]; }for(k in V){ if(!(k in window.LUNA_VI)) window.LUNA_VI[k]=V[k]; }}catch(e){}})();</script>
 <script id="lunaMoodUpsell">(function(){try{var E={"想看情绪和经期之间的完整规律？": "Want the full picture of how your mood follows your cycle?", "查看会员洞察 ›": "See member insights ›"},V={"想看情绪和经期之间的完整规律？": "Muốn xem đầy đủ mối liên hệ giữa tâm trạng và chu kỳ?", "查看会员洞察 ›": "Xem phân tích dành cho hội viên ›"},k;window.LUNA_EN=window.LUNA_EN||{};window.LUNA_VI=window.LUNA_VI||{};for(k in E){ if(!(k in window.LUNA_EN)) window.LUNA_EN[k]=E[k]; }for(k in V){ if(!(k in window.LUNA_VI)) window.LUNA_VI[k]=V[k]; }}catch(e){}})();</script>
 <style id="lunaAiDeepCss">
@@ -47497,7 +47548,7 @@ html.lunaScrolling .lunaRowRing::before{animation-play-state:paused}
   function mmss(s){ s = Math.max(0, Math.round(s)); return (s / 60 | 0) + ':' + ('0' + s % 60).slice(-2); }
   function hhmm(ms){ var d = new Date(ms); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function toast(m){ try{ if(typeof window.showToast === 'function') window.showToast(m); }catch(e){} }
-  function buzz(){ try{ var H = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics; if(H && H.impact) H.impact({ style: 'MEDIUM' }); else if(navigator.vibrate) navigator.vibrate(15); }catch(e){} }
+  function buzz(){ if(window.LunaHaptic && !window.LunaHaptic.on()) return; try{ var H = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics; if(H && H.impact) H.impact({ style: 'MEDIUM' }); else if(navigator.vibrate) navigator.vibrate(15); }catch(e){} }
 
   /* ══ 存储 ══ */
   function read(){ try{ var a = JSON.parse(LS.getItem(ak(K)) || '[]'); return Object.prototype.toString.call(a) === '[object Array]' ? a.filter(function(x){ return x && typeof x.s === 'number' && typeof x.e === 'number' && x.e > x.s; }) : []; }catch(e){ return []; } }
@@ -50003,7 +50054,7 @@ button.lunaB3[data-b3=add]::after{background-image:url("data:image/svg+xml,%3Csv
   var T = { zh: ['长按拖动排序', '恢复默认', '已恢复默认顺序'], th: ['กดค้างเพื่อจัดลำดับ', 'ค่าเริ่มต้น', 'กลับเป็นลำดับเดิมแล้ว'], en: ['Long-press to reorder', 'Reset', 'Order reset'], vi: ['Nhấn giữ để sắp xếp', 'Mặc định', 'Đã về thứ tự mặc định'] };
   function t(){ return T[L()] || T.en; }
   function toast(m){ try{ if(typeof window.showToast === 'function') window.showToast(m); }catch(e){} }
-  function buzz(light){ try{ var H = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics; if(H && H.impact){ H.impact({ style: light ? 'LIGHT' : 'MEDIUM' }); return; } }catch(e){} try{ navigator.vibrate && navigator.vibrate(light ? 6 : 12); }catch(e){} }
+  function buzz(light){ if(window.LunaHaptic && !window.LunaHaptic.on()) return; try{ var H = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics; if(H && H.impact){ H.impact({ style: light ? 'LIGHT' : 'MEDIUM' }); return; } }catch(e){} try{ navigator.vibrate && navigator.vibrate(light ? 6 : 12); }catch(e){} }
   function saved(){ try{ var a = JSON.parse(LS.getItem(KEY) || 'null'); return Array.isArray(a) ? a : null; }catch(e){ return null; } }
   window.__lunaStatSorted = !!saved();
   var list = null, head = null, hint = null, DEF = [], busyApply = false;
@@ -50312,7 +50363,7 @@ body.theme-aurora #lunaLangPage .lpr.on{background:rgba(168,128,245,.16)!importa
 body.theme-aurora #statsPanel.lho-tint{background:radial-gradient(ellipse 120% 34% at 50% 0%,var(--hglow) 0%,rgba(0,0,0,0) 72%),radial-gradient(ellipse 70% 30% at 10% 4%,rgba(127,224,208,.14) 0%,rgba(127,224,208,0) 70%),var(--home-bg)!important}
 #lunaHeroOv{position:relative;margin:-4px -2px 0;--hfg:var(--stat-fg,#2d2640);--hmuted:var(--stat-fg-muted,#8b84a0);--hbtnbg:var(--hsoft);--hbtnfg:var(--ha);--hcta:rgba(255,255,255,.92)}
 body.theme-aurora #lunaHeroOv,body.theme-moonlotus #lunaHeroOv,body.theme-amber #lunaHeroOv{--hbtnbg:rgba(255,255,255,.12);--hbtnfg:var(--ha2);--hcta:rgba(255,255,255,.08)}
-#lunaHeroOv .lho-sw{display:flex;gap:8px;justify-content:flex-end;padding:0 4px}
+#lunaHeroOv .lho-sw{display:flex;gap:10px;justify-content:flex-end;padding:7px 10px 5px}
 #lunaHeroOv .lho-sw button{width:24px;height:24px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.18);cursor:pointer;padding:0;transition:transform .2s,box-shadow .2s}
 #lunaHeroOv .lho-sw button.on{transform:scale(1.2);box-shadow:0 0 0 2px var(--ha2),0 2px 6px rgba(0,0,0,.18)}
 #lunaHeroOv .lho-stage{position:relative;height:500px}
@@ -50341,6 +50392,8 @@ body.theme-aurora #lunaHeroOv,body.theme-moonlotus #lunaHeroOv,body.theme-amber 
 #lunaHeroOv .lho-cta span{display:block;font-size:12px;color:var(--hmuted);margin-top:2px}
 #lunaHeroOv .lho-cta .vip{font-style:normal;font-size:10px;font-weight:800;color:#fff;background:linear-gradient(135deg,#f6c76a,#eb9a4a);border-radius:7px;padding:1px 6px;margin-inline-start:6px;vertical-align:2px}
 #lunaHeroOv .lho-go{flex:none;border:0;border-radius:999px;padding:10px 15px;font-size:13.5px;font-weight:800;font-family:inherit;color:#fff;background:linear-gradient(135deg,var(--ha2),var(--ha));position:relative;overflow:hidden;cursor:pointer}
+#lunaHeroOv .lho-hide{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);z-index:3;border:1px dashed var(--hglow);background:transparent;color:var(--hmuted);opacity:.78;border-radius:999px;padding:6px 14px;font:inherit;font-size:11.5px;font-weight:600;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#lunaHeroOv .lho-hide:active{opacity:1;transform:translateX(-50%) scale(.96)}
 #lunaHeroOv .lho-hint{margin:12px 8px 0;text-align:center;font-size:11.5px;color:var(--hmuted);line-height:1.5}
 #lunaHeroOv .lho-rp{position:absolute;border-radius:50%;pointer-events:none;background:rgba(255,255,255,.45);transform:scale(0);animation:lhoRp .6s ease-out forwards}
 @keyframes lhoRp{to{transform:scale(1);opacity:0}}
@@ -50380,7 +50433,7 @@ body.theme-aurora #lunaHeroOv .lho-head,body.theme-moonlotus #lunaHeroOv .lho-he
   function L(){ try{ if(g('luna_ui_vi')) return 'vi'; if(g('luna_ui_en') || g('luna_ui_id')) return 'en'; return LS.getItem('luna_lang') === 'zh' ? 'zh' : 'th'; }catch(e){ return 'th'; } }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function toast(m){ try{ if(typeof window.showToast === 'function') window.showToast(m); }catch(e){} }
-  function buzz(){ try{ var H = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics; if(H && H.impact){ H.impact({ style: 'LIGHT' }); return; } }catch(e){} try{ navigator.vibrate && navigator.vibrate(10); }catch(e){} }
+  function buzz(){ if(window.LunaHaptic && !window.LunaHaptic.on()) return; try{ var H = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics; if(H && H.impact){ H.impact({ style: 'LIGHT' }); return; } }catch(e){} try{ navigator.vibrate && navigator.vibrate(10); }catch(e){} }
   function isPreg(){ try{ return !!(window.LunaPreg && LunaPreg.isActive && LunaPreg.isActive()); }catch(e){ return false; } }
   function isTtc(){ try{ return !isPreg() && !!(window.LunaTtc && LunaTtc.isActive && LunaTtc.isActive()); }catch(e){ return false; } }
   function mode(){ return isPreg() ? 'preg' : (isTtc() ? 'ttc' : 'period'); }
@@ -50558,7 +50611,7 @@ body.theme-aurora #lunaHeroOv .lho-head,body.theme-moonlotus #lunaHeroOv .lho-he
     }
     var sw = PAL.map(function(p, i){ return '<button type="button" data-pal="' + i + '" aria-label="' + esc(x.pal[i]) + '" style="background:linear-gradient(135deg,' + p.top + ',' + p.btm + ')"></button>'; }).join('');
     return '<div class="lho-sw">' + sw + '</div>'
-      + '<div class="lho-stage"><div class="lho-ring"></div><div class="lho-halo"></div><svg class="lho-lines"></svg>' + GIRL + c.join('') + '</div>'
+      + '<div class="lho-stage"><div class="lho-ring"></div><div class="lho-halo"></div><svg class="lho-lines"></svg>' + GIRL + c.join('') + '<button type="button" class="lho-hide" data-hide="1">' + esc(hideTx().b) + '</button></div>'
       + '<div class="lho-cta" data-go="ai"><div class="ic">✨</div><div class="tx"><b>' + esc(x.ai) + (window.isPro && isPro() ? '' : '<em class="vip">VIP</em>') + '</b><span>' + esc(x.aiS) + '</span></div><button type="button" class="lho-go" data-go="ai">' + esc(x.aiB) + '</button></div>'
       + '<p class="lho-hint">' + esc(x.hint) + '</p>';
   }
@@ -50583,6 +50636,8 @@ body.theme-aurora #lunaHeroOv .lho-head,body.theme-moonlotus #lunaHeroOv .lho-he
     var sp = $('statsPanel'); if(!sp) return;
     var host = sp.children[1]; if(!host) return;
     var el = $('lunaHeroOv');
+    if(hiddenNow()){ if(el) el.style.display = 'none'; return; }
+    if(el && el.style.display === 'none') el.style.display = '';
     if(!el){ el = document.createElement('div'); el.id = 'lunaHeroOv'; host.insertBefore(el, host.firstChild); bind(el); }
     else if(el.parentNode !== host || host.firstChild !== el) host.insertBefore(el, host.firstChild);
     var html = build(), sig = html + '|' + L();
@@ -50591,6 +50646,10 @@ body.theme-aurora #lunaHeroOv .lho-head,body.theme-moonlotus #lunaHeroOv .lho-he
   }
   /* 折叠（2026-12-04）：默认收起，点标题栏手风琴展开；记住开/关 */
   var HD = { zh: ['健康总览', '点开 · 换衣服颜色、点身体记症状', '点这里收起'], th: ['ภาพรวมสุขภาพ', 'แตะเพื่อเปิด · เปลี่ยนสีชุด แตะร่างกายเพื่อบันทึกอาการ', 'แตะเพื่อย่อ'], en: ['Health overview', 'Tap to open · change outfit colors, tap her body to log symptoms', 'Tap to collapse'], vi: ['Tổng quan sức khỏe', 'Chạm để mở · đổi màu trang phục, chạm cơ thể để ghi triệu chứng', 'Chạm để thu gọn'] };
+  /* 隐藏 7 天（2026-12-05）：每次隐藏只管 7 天，到期自动重新出现 */
+  var HID = { zh: ['隐藏女孩与健康总览 · 7 天', '已隐藏，7 天后会再出现'], th: ['ซ่อนสาวน้อยและภาพรวมสุขภาพ · 7 วัน', 'ซ่อนแล้ว จะกลับมาอีกใน 7 วัน'], en: ['Hide girl & overview · 7 days', 'Hidden. It will come back in 7 days'], vi: ['Ẩn cô gái & tổng quan · 7 ngày', 'Đã ẩn, sẽ hiện lại sau 7 ngày'] };
+  function hideTx(){ var h = HID[L()] || HID.en; return { b: h[0], t: h[1] }; }
+  function hiddenNow(){ try{ var u = parseInt(LS.getItem('luna_hero_hide_until') || '0', 10) || 0; if(u && Date.now() < u && u - Date.now() <= 7 * 86400000 + 60000) return true; if(u) LS.removeItem('luna_hero_hide_until'); }catch(e){} return false; }
   function accOpen(){ try{ return LS.getItem('luna_hero_open') === '1'; }catch(e){ return false; } }
   function head(){ var h = HD[L()] || HD.en; return '<button type="button" class="lho-head" aria-expanded="' + (accOpen() ? 'true' : 'false') + '"><span class="lho-hic">✨</span><span class="lho-htx"><b>' + esc(h[0]) + '</b><em class="s0">' + esc(h[1]) + '</em><em class="s1">' + esc(h[2]) + '</em></span><span class="lho-chev"></span></button>'; }
   function accToggle(el){ var on = !el.classList.contains('lho-open'); el.classList.toggle('lho-open', on); try{ LS.setItem('luna_hero_open', on ? '1' : '0'); }catch(e){} var hb = el.querySelector('.lho-head'); if(hb) hb.setAttribute('aria-expanded', on ? 'true' : 'false'); buzz(); if(on){ requestAnimationFrame(lines); setTimeout(lines, 260); setTimeout(lines, 560); } }
@@ -50599,6 +50658,7 @@ body.theme-aurora #lunaHeroOv .lho-head,body.theme-moonlotus #lunaHeroOv .lho-he
     el.addEventListener('pointerdown', function(e){ var b = e.target.closest && e.target.closest('.lho-btn,.lho-go,.lho-head'); if(b) rip(b, e); });
     el.addEventListener('click', function(e){
       if(e.target.closest && e.target.closest('.lho-head')){ accToggle(el); return; }
+      if(e.target.closest && e.target.closest('[data-hide]')){ try{ LS.setItem('luna_hero_hide_until', String(Date.now() + 7 * 86400000)); }catch(x){} buzz(); toast(hideTx().t); el.style.display = 'none'; return; }
       var sw = e.target.closest && e.target.closest('[data-pal]');
       if(sw){ try{ LS.setItem('luna_hero_outfit', sw.getAttribute('data-pal')); }catch(x){} applyPal(); buzz(); toast(t().outfit.replace('{n}', t().pal[pal()])); return; }
       var z = e.target.closest && e.target.closest('.lhoZ');
@@ -50977,7 +51037,7 @@ body:not(.preg-mode) #calPanel.lcv .lcv-leg .lcv-sw-predicted_day{background:tra
     HEAD.classList.toggle('expanded', open);
     var chev = HEAD.querySelector('.cal-accordion-chevron'); if(chev) chev.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
-  function buzz(){ try{ if(window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Haptics) Capacitor.Plugins.Haptics.impact({ style: 'LIGHT' }); else if(navigator.vibrate) navigator.vibrate(8); }catch(e){} }
+  function buzz(){ if(window.LunaHaptic && !window.LunaHaptic.on()) return; try{ if(window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Haptics) Capacitor.Plugins.Haptics.impact({ style: 'LIGHT' }); else if(navigator.vibrate) navigator.vibrate(8); }catch(e){} }
   function toggle(){ if(!measure()) return; buzz(); setH(H > hNorm + 24 ? hNorm : hOpen, true); }
   function resetSheet(){ if(!measure()) return; setH(hNorm, false); requestAnimationFrame(function(){ P.classList.remove('lcv-drag'); }); }
 
@@ -51101,6 +51161,89 @@ body:not(.preg-mode) #calPanel.lcv .lcv-leg .lcv-sw-predicted_day{background:tra
 body.theme-aurora #lunaMvBack,body.theme-moonlotus #lunaMvBack,body.theme-amber #lunaMvBack{background:linear-gradient(135deg,#a77cf0,#7c4fd6)!important;color:#fff!important;box-shadow:0 8px 20px -8px rgba(124,79,214,.8)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 body.theme-aurora #lunaMvBack *,body.theme-moonlotus #lunaMvBack *,body.theme-amber #lunaMvBack *{color:#fff!important;stroke:#fff}
 </style>
+<script id="lunaHaptic">
+/* 触摸震动（2026-12-05）：只在关键时刻震。轻=保存/选择/下一步；中=成功/完成；双短震=删除/失败/出错/额度用完。
+   设置页「触摸震动」可关。统一入口 LunaHaptic.light()/medium()/warn()。 */
+(function(){ try{
+  var LS = window.localStorage, last = 0, lastR = 0, RK = { light: 1, medium: 2, warn: 3 };
+  function on(){ try{ return LS.getItem('luna_haptic') !== '0'; }catch(e){ return true; } }
+  function plug(){ var C = window.Capacitor; return C && C.Plugins && C.Plugins.Haptics; }
+  function go(kind){
+    if(!on()) return;
+    var n = Date.now(), r = RK[kind] || 1;
+    if(n - last < 90 && r <= lastR) return;
+    last = n; lastR = r;
+    try{
+      var h = plug();
+      if(h && h.impact){
+        if(kind === 'light') h.impact({ style: 'LIGHT' });
+        else if(kind === 'medium') h.impact({ style: 'MEDIUM' });
+        else { h.impact({ style: 'MEDIUM' }); setTimeout(function(){ try{ h.impact({ style: 'MEDIUM' }); }catch(e){} }, 95); }
+        return;
+      }
+      if(navigator.vibrate) navigator.vibrate(kind === 'light' ? 8 : kind === 'medium' ? 18 : [14, 70, 14]);
+    }catch(e){}
+  }
+  window.LunaHaptic = { on: on, light: function(){ go('light'); }, medium: function(){ go('medium'); }, warn: function(){ go('warn'); } };
+
+  /* 弹出的提示文字 → 判断是哪一类（中/泰/英关键词） */
+  var RW = /失败|未成功|不成功|无效|不正确|错误|用完|不足|已删除|已清除|删除|ไม่สำเร็จ|ไม่ถูกต้อง|ผิดพลาด|ไม่พอ|ใช้สิทธิ์.*ครบ|ลบ|[❌⚠]|fail|error|invalid|delet|not enough|used up/i,
+      RM = /导出|导入成功|复制|下载|PDF|成功|模式已开启|已开启备孕|คัดลอก|ส่งออก|นำเข้า|ดาวน์โหลด|สำเร็จ|เปิดโหมด|export|import|copied|download|success/i,
+      RL = /已保存|已记录|已更新|已开启|已关闭|✓|บันทึก|อัปเดต|เปิด|ปิด|saved|updated|logged/i;
+  function byToast(m){ try{ m = String(m == null ? '' : m); if(RW.test(m)) go('warn'); else if(RM.test(m)) go('medium'); else if(RL.test(m)) go('light'); }catch(e){} }
+
+  function wrap(o, name, fn){
+    try{
+      var f = o && o[name]; if(typeof f !== 'function') return false;
+      if(f._lhw) return true;
+      var w = function(){ try{ fn.apply(this, arguments); }catch(e){} return f.apply(this, arguments); };
+      w._lhw = 1; for(var k in f){ try{ w[k] = f[k]; }catch(e){} }
+      o[name] = w; return true;
+    }catch(e){ return false; }
+  }
+  var PLAN = [
+    ['showToast', byToast],
+    ['obNext', function(){ go('light'); }],
+    ['obFinish', function(){ go('medium'); }],
+    ['pickTheme', function(){ go('light'); }],
+    ['pickThemeOrUpgrade', function(){ go('light'); }],
+    ['calEnterRangeMode', function(){ go('light'); }],
+    ['calRangeToggle', function(){ go('light'); }],
+    ['calCommitRange', function(){ go('medium'); }],
+    ['_syncBanner', function(ok){ go(ok ? 'medium' : 'warn'); }],
+    ['showVipPaywall', function(){ if(window._lunaPaySrc === 'ai_limit') go('warn'); }]
+  ];
+  var done = {};
+  function install(){ PLAN.forEach(function(p){ if(!done[p[0]] && wrap(window, p[0], p[1])) done[p[0]] = 1; }); }
+  install(); var tries = 0, iv = setInterval(function(){ install(); if(++tries > 40 || Object.keys(done).length === PLAN.length) clearInterval(iv); }, 800);
+
+  /* 经期开关（记录窗口/某天详情里的「今天是月经日」）→ 轻 */
+  document.addEventListener('change', function(e){ var t = e.target; if(t && (t.id === 'quickPeriodToggle' || t.id === 'dayPeriodToggle')) go('light'); }, true);
+  /* 成就弹出来 → 中 */
+  function watchAch(){ var p = document.getElementById('achievePopup'); if(!p || p._lhw) return; p._lhw = 1; var was = p.style.display === 'flex'; new MutationObserver(function(){ var o = p.style.display === 'flex'; if(o && !was) go('medium'); was = o; }).observe(p, { attributes: true, attributeFilter: ['style'] }); }
+  setInterval(watchAch, 1500); watchAch();
+
+  /* 设置页开关 */
+  var TX = { zh: ['📳 触摸震动', '触摸震动', '保存、完成、出错时轻轻震一下'], th: ['📳 การสั่นเมื่อสัมผัส', 'การสั่นเมื่อสัมผัส', 'สั่นเบาๆ เมื่อบันทึก สำเร็จ หรือเกิดข้อผิดพลาด'], en: ['📳 Touch haptics', 'Touch haptics', 'A gentle buzz on save, success and errors'], vi: ['📳 Rung khi chạm', 'Rung khi chạm', 'Rung nhẹ khi lưu, thành công hoặc lỗi'] };
+  function lang(){ var g = function(k){ try{ return LS.getItem(k); }catch(e){ return null; } };
+    if(g('luna_ui_vi') === '1') return 'vi';
+    var c = ['ta','uk','he','bn','ur','ar','hi','ms','fr','tr','pt','es','ko','ja','fil','en','id']; for(var i = 0; i < c.length; i++){ if(g('luna_ui_' + c[i]) === '1') return 'en'; }
+    return g('luna_lang') === 'th' ? 'th' : 'zh'; }
+  function build(){
+    var panel = document.getElementById('calSettingsPanel'); if(!panel) return;
+    var T = TX[lang()], ex = document.getElementById('lunaHapticSet');
+    if(ex){ if(ex._l === lang()) return; ex.remove(); }
+    var titles = panel.querySelectorAll('.s-title'), anchor = document.getElementById('lunaSpriteSet');
+    if(!anchor){ for(var i = 0; i < titles.length; i++){ if(/🔔/.test(titles[i].textContent)){ anchor = titles[i]; break; } } }
+    if(!anchor) return;
+    var w = document.createElement('div'); w._l = lang(); w.id = 'lunaHapticSet';
+    w.innerHTML = '<div class="s-title">' + T[0] + '</div><div class="s-group"><div class="s-item"><span class="s-svg-icon" data-c="purple" style="font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center">📳</span><div class="s-info"><div class="s-label">' + T[1] + '</div><div class="s-val">' + T[2] + '</div></div><div class="s-toggle' + (on() ? ' on' : '') + '" data-hp="1"></div></div></div>';
+    w.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('.s-toggle[data-hp]'); if(!t) return; var v = !t.classList.contains('on'); t.classList.toggle('on', v); try{ LS.setItem('luna_haptic', v ? '1' : '0'); }catch(x){} if(v) go('medium'); });
+    anchor.parentNode.insertBefore(w, anchor);
+  }
+  setInterval(function(){ try{ build(); }catch(e){} }, 900);
+}catch(e){} })();
+</script>
 <script id="lunaSpriteModule">
 /* Luna 小精灵：6个造型，点它换造型；AI聊天页：打开时从下方飞到右上角，AI回复时飞到气泡旁思考。
    window.LunaSprite.create(host, getHome) 可复用到其他页面（如记录页）。 */

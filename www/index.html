@@ -50776,7 +50776,7 @@ body.theme-amber #calPanel.lcv{--lcv-today:#ffd38a;--lcv-bar:rgba(44,26,14,.8);-
 #calPanel.lcv #lcvTop{position:absolute;top:0;left:0;right:0;z-index:6;transform:translate3d(0,0,0);transition:transform .55s cubic-bezier(.22,1,.36,1),background-color .35s,box-shadow .35s;will-change:transform}
 #calPanel.lcv #lcvTop.sc{background:var(--lcv-bar);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 8px 20px -16px rgba(0,0,0,.5)}
 #calPanel.lcv #lcvTop.hide{transform:translate3d(0,calc(-1 * var(--lcv-shift,60px)),0)}
-#calPanel.lcv #lcvTop>.lcv-hd{position:relative}
+#calPanel.lcv #lcvTop>.lcv-hd{position:relative!important;top:auto!important;background:transparent!important}
 #calPanel.lcv #lcvTop>.lcv-hd>*:not(.lcv-mm){transition:opacity .3s ease,transform .55s cubic-bezier(.22,1,.36,1)}
 #calPanel.lcv #lcvTop.hide>.lcv-hd>*:not(.lcv-mm){opacity:0;transform:translate3d(0,-8px,0) scale(.96);pointer-events:none}
 #calPanel.lcv .lcv-mm{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:13.5px;font-weight:700;color:var(--cal-fg);opacity:0;transform:translate3d(0,6px,0);transition:opacity .3s ease,transform .55s cubic-bezier(.22,1,.36,1);pointer-events:none}
@@ -50784,7 +50784,8 @@ body.theme-amber #calPanel.lcv{--lcv-today:#ffd38a;--lcv-bar:rgba(44,26,14,.8);-
 #calPanel.lcv #lcvWk{display:grid;grid-template-columns:repeat(7,1fr);padding:2px 16px 9px;border-bottom:1px solid var(--lcv-line);font-size:11px;font-weight:600;color:var(--cal-fg-muted);text-align:center}
 #calPanel.lcv #lcvTop #calRangeBanner{margin:8px 14px 8px!important}
 /* 中间：所有月份上下排开 */
-#calPanel.lcv #calScrollWrap{padding-top:var(--lcv-top)!important;padding-bottom:calc(var(--lcv-sh) + 24px)!important;overscroll-behavior:contain;scrollbar-width:none}
+#calPanel.lcv{overflow:hidden!important;padding-bottom:0!important}
+#calPanel.lcv #calScrollWrap{position:absolute;top:0;left:0;right:0;bottom:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-top:var(--lcv-top)!important;padding-bottom:calc(var(--lcv-sh) + 24px)!important;overscroll-behavior:contain;scrollbar-width:none}
 #calPanel.lcv #calScrollWrap::-webkit-scrollbar{display:none}
 #calPanel.lcv .lcv-card{margin:0!important;padding:0 10px!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;overflow:visible!important}
 #calPanel.lcv .lcv-card>div[style*="font-size:110px"],#calPanel.lcv .lcv-card>div[style*="display:none"]{display:none!important}
@@ -51000,8 +51001,12 @@ body:not(.preg-mode) #calPanel.lcv .lcv-leg .lcv-sw-predicted_day{background:tra
   /* —— 搭页面 —— */
   function setup(){
     P = $('calPanel'); W = $('calScrollWrap'); TR = $('calSwipeTrack');
-    if(!P || !W || !TR || P.classList.contains('lcv')) return !!(P && P.classList.contains('lcv'));
-    var hd = P.firstElementChild; if(!hd || hd === W) return false;
+    if(!P || !TR) return false;
+    if(P.classList.contains('lcv')) return true;
+    var hd = P.firstElementChild; if(!hd || hd === W || hd.contains(TR)) return false;
+    if(!$('calAnalysisHead') || !$('calSwipeWrap') || !P.querySelector('[data-i18n="cal_period_day"]')) return false;
+    /* 有的版本（iOS）日历页没有单独的滚动区，整页一起滚：这里补一个，结构就和安卓一样了 */
+    if(!W){ W = document.createElement('div'); W.id = 'calScrollWrap'; while(hd.nextSibling) W.appendChild(hd.nextSibling); P.appendChild(W); }
     var head = $('calAnalysisHead'), card = TR.closest('#calSwipeWrap') ? $('calSwipeWrap').parentElement : null;
     var leg = (function(){ var x = P.querySelector('[data-i18n="cal_period_day"]'); while(x && x.parentElement !== W) x = x.parentElement; return x; })();
     var an = head ? head.parentElement : null;
@@ -51074,11 +51079,13 @@ body:not(.preg-mode) #calPanel.lcv .lcv-leg .lcv-sw-predicted_day{background:tra
     var so = window.showCalendar;
     var ns = function(){ var r = so.apply(this, arguments); try{ onOpen(); }catch(e){} return r; };
     ns.__lcv = 1; window.showCalendar = ns;
-    var go = function(){ var t = nowYM(); if(!paneOf(t)){ calYear = t[0]; calMonth = t[1]; visYM = null; build(); } scrollToYM(t, true); };
+    var oGo = window.calGoToday, oPrev = window.calPrev, oNext = window.calNext, oTog = window.toggleCalAnalysis;
+    function on(){ return !!(P && P.classList.contains('lcv')); }
+    var go = function(){ if(!on()) return oGo.apply(this, arguments); var t = nowYM(); if(!paneOf(t)){ calYear = t[0]; calMonth = t[1]; visYM = null; build(); } scrollToYM(t, true); };
     go.__fast = true; go.__lcv = 1; window.calGoToday = go;
-    window.calPrev = function(){ if(visYM) scrollToYM(ymAdd(visYM, -1), true); };
-    window.calNext = function(){ if(visYM && ymDiff(ymAdd(visYM, 1), lastYM()) <= 0) scrollToYM(ymAdd(visYM, 1), true); };
-    window.toggleCalAnalysis = function(){ if(P && P.classList.contains('lcv')) toggle(); };
+    window.calPrev = function(){ if(!on()) return oPrev.apply(this, arguments); if(visYM) scrollToYM(ymAdd(visYM, -1), true); };
+    window.calNext = function(){ if(!on()) return oNext.apply(this, arguments); if(visYM && ymDiff(ymAdd(visYM, 1), lastYM()) <= 0) scrollToYM(ymAdd(visYM, 1), true); };
+    window.toggleCalAnalysis = function(){ if(!on()) return oTog.apply(this, arguments); toggle(); };
     /* 周期分析的数字更新后，收起时那一句「下次经期 …」也跟着变 */
     var us = window.calUpdateStats;
     if(typeof us === 'function' && !us.__lcv){ var nu = function(){ var r = us.apply(this, arguments); try{ fillSub(); }catch(e){} return r; }; nu.__lcv = 1; window.calUpdateStats = nu; }
